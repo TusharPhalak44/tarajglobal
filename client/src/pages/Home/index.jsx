@@ -188,19 +188,15 @@ function NextStep() {
 
         {/* CTAs */}
         <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-          <Link
+          <FlowButton
             to="/contact"
             data-cta="true"
             data-cta-section="Home Bottom CTA Section"
             data-cta-name="Schedule Your Pipeline Strategy Call"
-            className="w-full sm:w-auto"
-          >
-            <FlowButton
-              text="Schedule Your Pipeline Strategy Call"
-              variant="primary"
-              className="w-full sm:w-auto min-h-[48px] px-8 justify-center text-[15px] font-bold shadow-[0_10px_25px_-8px_rgba(255,109,0,0.5)]"
-            />
-          </Link>
+            text="Schedule Your Pipeline Strategy Call"
+            variant="primary"
+            className="w-full sm:w-auto min-h-[48px] px-8 justify-center text-[15px] font-bold shadow-[0_10px_25px_-8px_rgba(255,109,0,0.5)]"
+          />
           <Link
             to="/contact"
             data-cta="true"

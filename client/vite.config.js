@@ -193,7 +193,7 @@ export default defineConfig({
           const url = dbMeta?.canonical_url || `${SITE_URL}${targetRoute === '/' ? '/' : targetRoute}`
           const image = dbMeta?.og_image || fallbackMeta.image || DEFAULT_IMAGE
           const robots = dbMeta?.robots || 'index, follow, max-image-preview:large'
-          const ogTitle = dbMeta?.og_title || rawTitle
+          const ogTitle = dbMeta?.og_title || title
           const ogDescription = dbMeta?.og_description || description
           const twitterTitle = dbMeta?.twitter_title || ogTitle
           const twitterDescription = dbMeta?.twitter_description || ogDescription

@@ -22,20 +22,20 @@ function headTags(route, meta) {
   const robots = meta.robots || 'index, follow, max-image-preview:large'
 
   return [
-    `<title>${esc(meta.title)}</title>`,
-    `<meta name="description" content="${esc(meta.description)}" />`,
-    `<link rel="canonical" href="${esc(url)}" />`,
-    `<meta name="robots" content="${esc(robots)}" />`,
-    `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Taraj Global" />`,
-    `<meta property="og:title" content="${esc(meta.title)}" />`,
-    `<meta property="og:description" content="${esc(meta.description)}" />`,
-    `<meta property="og:url" content="${esc(url)}" />`,
-    `<meta property="og:image" content="${esc(image)}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(meta.title)}" />`,
-    `<meta name="twitter:description" content="${esc(meta.description)}" />`,
-    `<meta name="twitter:image" content="${esc(image)}" />`,
+    `<title data-prerender>${esc(meta.title)}</title>`,
+    `<meta data-prerender name="description" content="${esc(meta.description)}" />`,
+    `<link data-prerender rel="canonical" href="${esc(url)}" />`,
+    `<meta data-prerender name="robots" content="${esc(robots)}" />`,
+    `<meta data-prerender property="og:type" content="website" />`,
+    `<meta data-prerender property="og:site_name" content="Taraj Global" />`,
+    `<meta data-prerender property="og:title" content="${esc(meta.title)}" />`,
+    `<meta data-prerender property="og:description" content="${esc(meta.description)}" />`,
+    `<meta data-prerender property="og:url" content="${esc(url)}" />`,
+    `<meta data-prerender property="og:image" content="${esc(image)}" />`,
+    `<meta data-prerender name="twitter:card" content="summary_large_image" />`,
+    `<meta data-prerender name="twitter:title" content="${esc(meta.title)}" />`,
+    `<meta data-prerender name="twitter:description" content="${esc(meta.description)}" />`,
+    `<meta data-prerender name="twitter:image" content="${esc(image)}" />`,
   ].join('\n    ')
 }
 
@@ -60,7 +60,9 @@ function render(route, meta) {
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<meta[^>]*data-prerender[^>]*>\s*/gi, '')
     .replace(/<link[^>]*data-prerender[^>]*>\s*/gi, '')
+    .replace(/<script[^>]*data-prerender[^>]*>[\s\S]*?<\/script>\s*/gi, '')
     .replace(/<meta\s+name=["']description["'][^>]*>\s*/gi, '')
+    .replace(/<meta\s+name=["']robots["'][^>]*>\s*/gi, '')
     .replace(/<meta\s+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
     .replace(/<meta\s+name=["']twitter:[^"']+["'][^>]*>\s*/gi, '')
     .replace(/<link\s+rel=["']canonical["'][^>]*>\s*/gi, '')

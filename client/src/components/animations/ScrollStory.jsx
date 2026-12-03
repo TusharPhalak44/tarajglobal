@@ -1,7 +1,9 @@
-import React, { useRef, useState, useEffect } from 'react'
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { motion } from 'framer-motion'
 import { gsap, ScrollTrigger } from '@animations/gsap'
 import { useReducedMotion } from '@hooks/useReducedMotion'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 /**
  * ScrollStory
@@ -20,7 +22,7 @@ export const ScrollStory = ({
   const [progress, setProgress] = useState(0)
   const prefersReducedMotion = useReducedMotion()
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     // Disable pinning on mobile devices or when reduced motion is preferred
     const isMobile = window.innerWidth < 1024
     if (prefersReducedMotion || isMobile || !containerRef.current || !pinRef.current) {

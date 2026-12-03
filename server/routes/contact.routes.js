@@ -139,12 +139,16 @@ router.post('/meeting', formLimiter, [
     })
     
     // Format the date for email display
-    const displayDate = meetingDate.toLocaleDateString('en-US', { 
-      weekday: 'long', 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric' 
-    })
+    const parsedDisplayDate = new Date(`${formattedDate}T12:00:00Z`)
+    const displayDate = !isNaN(parsedDisplayDate.getTime())
+      ? parsedDisplayDate.toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC'
+        })
+      : formattedDate
     
     // Calculate UTC Dates for RFC 5545 iCalendar standard & Google Calendar 1-Click Link
     const { startUTC, endUTC, dtStamp } = getMeetingUtcDates(formattedDate, time, finalTimeZone)
@@ -467,12 +471,16 @@ router.post('/meeting/reschedule', formLimiter, [
       timeZone: finalTimeZone
     })
 
-    const displayDate = meetingDate.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
+    const parsedReschedDate = new Date(`${formattedDate}T12:00:00Z`)
+    const displayDate = !isNaN(parsedReschedDate.getTime())
+      ? parsedReschedDate.toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC'
+        })
+      : formattedDate
 
     const { startUTC, endUTC, dtStamp } = getMeetingUtcDates(formattedDate, time, finalTimeZone)
 

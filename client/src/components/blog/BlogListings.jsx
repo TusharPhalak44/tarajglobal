@@ -453,11 +453,6 @@ const BlogListings = () => {
               </p>
             </div>
           )}
-              <p className="text-xs sm:text-sm text-text-secondary dark:text-[#A7ADB7] mb-6 leading-relaxed">
-                Stay tuned as our research team prepares new demand generation playbooks.
-              </p>
-            </div>
-          )}
 
           {/* Unified Professional Blog Cards Grid with Paginated Items */}
           {!loading && !error && paginatedBlogs.length > 0 && (

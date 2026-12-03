@@ -25,16 +25,21 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Only redirect to login on 401 if it's NOT login or change-password verification
+    // Only redirect to login on 401 for authenticated/admin sessions, never hijack public browsing
+    const hadSession = Boolean(localStorage.getItem('token'))
+    const isProtectedPath = typeof window !== 'undefined' && /^\/(admin|user)(\/|$)/.test(window.location.pathname)
     if (
       error.response?.status === 401 &&
       !error.config?.url?.includes('/auth/login') &&
-      !error.config?.url?.includes('/auth/change-password')
+      !error.config?.url?.includes('/auth/change-password') &&
+      (hadSession || isProtectedPath)
     ) {
       localStorage.removeItem('token')
       localStorage.removeItem('refreshToken')
       localStorage.removeItem('user')
-      window.location.href = '/loginadmin'
+      if (isProtectedPath) {
+        window.location.href = '/loginadmin'
+      }
     }
     return Promise.reject(error)
   }

@@ -322,7 +322,7 @@ export const renderPageHtml = async (urlPath) => {
   const canonicalUrl = dbMeta?.canonical_url || defaultMeta.canonical || `${SITE_URL}${cleanPath === '/' ? '/' : cleanPath}`
   const metaKeywords = (dbMeta?.meta_keywords || '').trim()
 
-  const ogTitle = (dbMeta?.og_title || metaTitle || pageTitle).trim()
+  const ogTitle = (dbMeta?.og_title || pageTitle).trim()
   const ogDescription = (dbMeta?.og_description || metaDescription).trim()
   const ogImage = dbMeta?.og_image || defaultMeta.image || DEFAULT_IMAGE
 
@@ -349,7 +349,7 @@ export const renderPageHtml = async (urlPath) => {
 
   // 3. Assemble complete, pristine head tags
   const headTags = [
-    `<title>${esc(pageTitle)}</title>`,
+    `<title data-prerender>${esc(pageTitle)}</title>`,
     `<meta data-prerender name="description" content="${esc(metaDescription)}" />`,
     `<link data-prerender rel="canonical" href="${esc(canonicalUrl)}" />`,
     metaKeywords ? `<meta data-prerender name="keywords" content="${esc(metaKeywords)}" />` : '',

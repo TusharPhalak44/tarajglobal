@@ -398,7 +398,7 @@ export const PremiumNavbar = ({ isPreview = false }) => {
                       />
                       {(isServicesActive || isServicesOpen) && (
                         <motion.div
-                          layoutId="active-nav-pill"
+                          layoutId="active-services-pill"
                           className="absolute inset-0 rounded-xl bg-sky-500/10 border border-[#00A6FF]/20"
                           transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                         />

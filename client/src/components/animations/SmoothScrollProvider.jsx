@@ -69,7 +69,7 @@ export const SmoothScrollProvider = ({ children }) => {
             offset: -85, // Account for fixed navbar height
             duration: 1.2,
           })
-          window.history.pushState(null, '', href)
+          window.history.pushState(window.history.state, '', href)
         }
       } else if (href.includes('#') && !href.startsWith('http') && !href.startsWith('mailto:') && !href.startsWith('tel:')) {
         const [path, hash] = href.split('#')
@@ -81,7 +81,7 @@ export const SmoothScrollProvider = ({ children }) => {
               offset: -85,
               duration: 1.2,
             })
-            window.history.pushState(null, '', `#${hash}`)
+            window.history.pushState(window.history.state, '', `#${hash}`)
           }
         }
       }

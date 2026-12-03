@@ -41,21 +41,21 @@ export const AlbumModal = ({ album, onClose }) => {
     }
   }, [album?.id])
 
-  if (!album) return null
-
   // Ensure album always has at least one valid displayable photo
-  const rawPhotos = Array.isArray(album.photos) && album.photos.length > 0
-    ? album.photos
-    : [
-        {
-          id: `${album.id || 'album'}-cover`,
-          src: album.cover || album.src || '/pk2.jpeg',
-          title: album.title || 'Life at Taraj Global',
-          caption: album.desc || album.description || 'Moments and memories at Taraj Global',
-          tag: album.category || album.tag || 'Culture',
-          date: album.quarter || ''
-        }
-      ]
+  const rawPhotos = !album
+    ? []
+    : Array.isArray(album.photos) && album.photos.length > 0
+      ? album.photos
+      : [
+          {
+            id: `${album.id || 'album'}-cover`,
+            src: album.cover || album.src || '/pk2.jpeg',
+            title: album.title || 'Life at Taraj Global',
+            caption: album.desc || album.description || 'Moments and memories at Taraj Global',
+            tag: album.category || album.tag || 'Culture',
+            date: album.quarter || ''
+          }
+        ]
 
   const photos = rawPhotos
   const filteredPhotos = photos
@@ -122,6 +122,7 @@ export const AlbumModal = ({ album, onClose }) => {
 
   // Keyboard navigation
   useEffect(() => {
+    if (!album) return
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (selectedPhotoIndex !== null) {
@@ -150,16 +151,19 @@ export const AlbumModal = ({ album, onClose }) => {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedPhotoIndex, filteredPhotos, onClose])
+  }, [album, selectedPhotoIndex, filteredPhotos, onClose])
 
   // Prevent background body scrolling when modal is open
   useEffect(() => {
+    if (!album) return
     const originalOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = originalOverflow || 'unset'
     }
-  }, [])
+  }, [album])
+
+  if (!album) return null
 
   const currentPhoto =
     selectedPhotoIndex !== null ? filteredPhotos[selectedPhotoIndex] : null

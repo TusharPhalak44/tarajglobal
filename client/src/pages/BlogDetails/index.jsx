@@ -295,9 +295,9 @@ function BlogDetails() {
       faqIntroDescription = ''
 
       // Helper regexes
-      const FAQ_TITLE_REGEX = /^(?:[0-9]+[\.\)]\s*)?(?:frequently\s+asked\s*(?:questions?)?|faqs?|common\s+questions?|questions?\s*(?:&|and)\s*answers?|q\s*(?:&|and)\s*a)(?:\s+(?:about|regarding|on)\b.*|\s*\(.*?\))?[\s:.-]*$/i
+      const FAQ_TITLE_REGEX = /^(?:[0-9]+[.)]\s*)?(?:frequently\s+asked\s*(?:questions?)?|faqs?|common\s+questions?|questions?\s*(?:&|and)\s*answers?|q\s*(?:&|and)\s*a)(?:\s+(?:about|regarding|on)\b.*|\s*\(.*?\))?[\s:.-]*$/i
       const IS_QUESTION_WORDS = /^(?:what|how|why|when|where|who|which|can|could|is|are|do|does|will|should|would|did|has|have)\b/i
-      const QUESTION_PREFIX_REGEX = /^(?:(?:Q\d*|Question\s*\d*)[:.]\s*|\d+[\.\)]\s*|[-*•]\s*)/i
+      const QUESTION_PREFIX_REGEX = /^(?:(?:Q\d*|Question\s*\d*)[:.]\s*|\d+[.)]\s*|[-*•]\s*)/i
       const ANSWER_PREFIX_REGEX = /^(?:(?:A|Ans|Answer)[:.]\s*)/i
 
       // 1. Locate the FAQ section start element (Check headings first, then paragraphs, divs, etc.)
@@ -374,7 +374,7 @@ function BlogDetails() {
           if (trimmed.length > 300) return false
           if (trimmed.endsWith('?')) return true
           if (/^(?:Q\d*|Question\s*\d*)[:.]/i.test(trimmed)) return true
-          if (/^\d+[\.\)]\s*/.test(trimmed) && (trimmed.endsWith('?') || IS_QUESTION_WORDS.test(trimmed.replace(/^\d+[\.\)]\s*/, '')))) return true
+          if (/^\d+[.)]\s*/.test(trimmed) && (trimmed.endsWith('?') || IS_QUESTION_WORDS.test(trimmed.replace(/^\d+[.)]\s*/, '')))) return true
           return false
         }
 
@@ -438,7 +438,7 @@ function BlogDetails() {
               }
 
               // Sub-case A2: Delimited by "?" or "A:" / "Answer:"
-              const qSplitMatch = liText.match(/^(.*?[\?])\s*(?:(?:A|Ans|Answer)[:.]\s*|\s*[-–—]\s*)?(.*)$/is)
+              const qSplitMatch = liText.match(/^(.*?[?])\s*(?:(?:A|Ans|Answer)[:.]\s*|\s*[-–—]\s*)?(.*)$/is)
               if (qSplitMatch && qSplitMatch[1] && qSplitMatch[2]) {
                 flushCurrentFaq()
                 extractedFaqs.push({
@@ -507,7 +507,7 @@ function BlogDetails() {
           }
 
           // ── Case D: Paragraph with Q: and A: pattern ──
-          const qaMatch = text.match(/^(?:(?:Q\d*|Question\s*\d*)[:.]\s*|\d+[\.\)]\s*)(.*?[\?])\s*(?:(?:A|Ans|Answer)[:.]\s*|\s*[-–—]\s*)?(.*)$/is)
+          const qaMatch = text.match(/^(?:(?:Q\d*|Question\s*\d*)[:.]\s*|\d+[.)]\s*)(.*?[?])\s*(?:(?:A|Ans|Answer)[:.]\s*|\s*[-–—]\s*)?(.*)$/is)
           if (qaMatch && qaMatch[1] && qaMatch[2]) {
             flushCurrentFaq()
             extractedFaqs.push({

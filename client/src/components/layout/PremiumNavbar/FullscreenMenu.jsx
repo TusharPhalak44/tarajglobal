@@ -119,7 +119,7 @@ export const FullscreenMenu = ({ isOpen, onClose, logoUrl, logoText, navLinks = 
 
   const knownItemsMeta = {
     '/': { icon: Home, desc: 'Enterprise overview & revenue pipeline', color: '#00A6FF' },
-    '/services': { icon: Briefcase, desc: '13 Specialized B2B growth solutions', color: '#00E5FF', isServices: true },
+    '/services': { icon: Briefcase, desc: '15+ Specialized B2B growth solutions', color: '#00E5FF', isServices: true },
 
     '/blog': { icon: BookOpen, desc: 'Market intelligence & B2B growth insights', color: '#EAB308' },
     '/who-we-are': { icon: Info, desc: 'Company mission, leadership & pedigree', color: '#FF6D00' },

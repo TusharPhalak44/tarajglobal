@@ -150,19 +150,15 @@ export const Hero = () => {
 
             {/* Exact CTAs */}
             <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-              <Link
+              <FlowButton
                 to="/contact"
                 data-cta="true"
                 data-cta-section="Home Hero Section"
                 data-cta-name="Build Your Sales Pipeline"
-                className="w-full sm:w-auto"
-              >
-                <FlowButton
-                  text="Build Your Sales Pipeline"
-                  variant="primary"
-                  className="w-full sm:w-auto min-h-[46px] px-6 justify-center text-[14px] font-bold shadow-[0_10px_25px_-8px_rgba(255,109,0,0.5)]"
-                />
-              </Link>
+                text="Build Your Sales Pipeline"
+                variant="primary"
+                className="w-full sm:w-auto min-h-[46px] px-6 justify-center text-[14px] font-bold shadow-[0_10px_25px_-8px_rgba(255,109,0,0.5)]"
+              />
               <Link
                 to="/services"
                 data-cta="true"

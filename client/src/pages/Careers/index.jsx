@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, useScroll, useMotionValueEvent } from 'framer-motion'
 import {
   MapPin,
@@ -1015,8 +1015,8 @@ function Careers() {
   const [activePillar, setActivePillar] = useState(0)
   const [pillarProgressPct, setPillarProgressPct] = useState(16)
 
-  // GSAP ScrollTrigger Pinned Storytelling on Desktop (Same engine as HowWeWork)
-  useEffect(() => {
+  // GSAP ScrollTrigger Pinned Storytelling on Desktop (useLayoutEffect ensures clean unpin before React DOM unmount)
+  useLayoutEffect(() => {
     const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024
     if (!isDesktop || prefersReducedMotion || !pillarsSectionRef.current || !pillarsDesktopPinRef.current) return
 
@@ -1861,7 +1861,7 @@ function Careers() {
               </h2>
 
               <p className="text-xs sm:text-sm text-text-secondary dark:text-[#A7ADB7] leading-relaxed font-normal max-w-2xl">
-                Why B2B Sales & Marketing Talent <span class="highlight">Grows Here</span>
+                Why B2B Sales & Marketing Talent <span className="highlight">Grows Here</span>
                 Clear promotion paths, uncapped earnings, modern revenue tech, and leaders who mentor you from day one.
 
               </p>

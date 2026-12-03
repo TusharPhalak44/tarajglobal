@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useReducedMotion } from '@hooks/useReducedMotion'
@@ -47,7 +47,6 @@ const AUDIENCES = [
     description:
       'Cold executive outreach rarely gets past gatekeepers. We open C-suite conversations for consultancies, legal practices, and advisory firms with confirmed discretionary budgets and acute strategic mandates.',
     points: [
-      '✔ CEO, CFO, and Board-level executive relationship initiation',
       '✔ CEO, CFO, and Board-level executive relationship initiation',
       '✔ High-converting discovery meetings without sales friction or cold resistance',
     ],
@@ -192,8 +191,8 @@ const WhoIsItFor = () => {
 
   const active = AUDIENCES[currentIndex] || AUDIENCES[0]
 
-  // GSAP ScrollTrigger Pinned Storytelling on Desktop (Identical to B2bEmailMarketing)
-  useEffect(() => {
+  // GSAP ScrollTrigger Pinned Storytelling on Desktop (useLayoutEffect ensures synchronous unpin before React unmount)
+  useLayoutEffect(() => {
     const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024
     if (!isDesktop || prefersReducedMotion || !sectionRef.current || !desktopPinRef.current) return
 
@@ -303,7 +302,7 @@ const WhoIsItFor = () => {
 
           <motion.h2
             {...fadeUp(0.08)}
-            className="text-xl sm:text-2xl md:text-3xl lg:tet-4xl font-black tracking-tight leading-tight text-text-primary mb-2"
+            className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-text-primary mb-2"
           >
             Is SQL Lead Generation{' '}
             <span className="inline-block bg-gradient-to-r from-primary to-cta bg-clip-text text-transparent py-1 sm:py-1.5">

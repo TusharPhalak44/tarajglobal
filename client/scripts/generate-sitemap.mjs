@@ -39,9 +39,7 @@ export async function generateSitemapXml() {
     '/cookies',
   ]
 
-  const uniqueRoutes = [...new Set(canonicalRoutes)].filter(
-    (route) => route !== '/demand-generation'
-  )
+  const uniqueRoutes = [...new Set(canonicalRoutes)]
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

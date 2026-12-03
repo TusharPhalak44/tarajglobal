@@ -111,7 +111,14 @@ router.get('/:id', async (req, res) => {
 // @route   POST /api/public/job-application
 // @desc    Submit job application
 // @access  Public
-router.post('/job-application', formLimiter, upload.single('resume'), async (req, res) => {
+router.post('/job-application', formLimiter, (req, res, next) => {
+  upload.single('resume')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message })
+    }
+    next()
+  })
+}, async (req, res) => {
   try {
     const { first_name, last_name, email, phone, job_title, cta_button, cta_section, source_page, utm_campaign, utm_source } = req.body
     const resume_path = req.file ? req.file.path : null
@@ -136,7 +143,7 @@ router.post('/job-application', formLimiter, upload.single('resume'), async (req
     } catch (_) {
       const [fallbackRes] = await db.execute(
         `INSERT INTO job_applications (first_name, last_name, email, phone, job_title, resume_path, status, applied_at) VALUES (?, ?, ?, ?, ?, ?, 'applied', NOW())`,
-        [first_name, last_name, email, phone, job_title, resume_path]
+        [first_name, last_name, email, phone || '', job_title, resume_path]
       )
       result = fallbackRes
     }

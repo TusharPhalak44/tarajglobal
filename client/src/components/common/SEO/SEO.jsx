@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react'
-import { Helmet } from 'react-helmet-async'
+import { useEffect, useLayoutEffect } from 'react'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const DEFAULT_META = {
   title: 'Taraj Global | B2B Lead Generation & Demand Generation Agency',
@@ -12,14 +13,13 @@ const DEFAULT_META = {
 }
 
 /**
- * Reusable SEO Component using react-helmet-async with active DOM synchronization.
- * 
- * - Supports Standard Meta tags, Canonical URLs, Robots directives, Open Graph,
- *   Twitter Cards, and JSON-LD Structured Data.
- * - Actively synchronizes the DOM <head> on client-side route changes to resolve
- *   React 19 client-side metadata accumulation and guarantee that internal pages
- *   never display stale homepage metadata.
- * - Renders <Helmet> tags for static build prerendering and SSR.
+ * Reusable SEO Component with React 19-safe imperative <head> synchronization.
+ *
+ * Updates standard meta tags, canonical URL, robots directives, Open Graph,
+ * Twitter Cards, and JSON-LD structured data directly on document.head without
+ * React 19 HostHoistable fibers, preventing removeChild crashes during unmount
+ * and route/history transitions. Static/SSR builds emit initial crawlable tags
+ * via prerender-meta.mjs, pageSeoRenderer.js, and blogSeoRenderer.js.
  */
 const SEO = ({
   title,
@@ -76,27 +76,37 @@ const SEO = ({
     ? (robots && robots.includes('noindex') ? robots : 'noindex, nofollow')
     : (robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1')
 
-  // Active client-side DOM synchronization to prevent stale homepage metadata
-  useEffect(() => {
-    if (typeof document === 'undefined') return
+  // Active client-side DOM synchronization before paint to prevent stale metadata
+  // and eliminate React 19 HostHoistable removeChild crashes on unmount/back navigation.
+  useIsomorphicLayoutEffect(() => {
+    if (typeof document === 'undefined' || !document.head) return
 
-    // 1. Update document.title immediately
+    // 1. Update document.title and deduplicate any extra <title> tags
     document.title = fullTitle
-    const titleTag = document.querySelector('head > title')
-    if (titleTag) {
-      titleTag.textContent = fullTitle
-      titleTag.removeAttribute('data-prerender')
+    const titleTags = document.querySelectorAll('head > title')
+    if (titleTags.length > 0) {
+      titleTags[0].textContent = fullTitle
+      titleTags[0].removeAttribute('data-prerender')
+      for (let i = 1; i < titleTags.length; i++) {
+        titleTags[i].remove()
+      }
+    } else {
+      const t = document.createElement('title')
+      t.textContent = fullTitle
+      document.head.appendChild(t)
     }
 
     // Helper to safely set a meta tag, update in place, and purge stale duplicates
     const syncMetaTag = (attrName, attrValue, content) => {
-      if (content === undefined || content === null) return
       const selector = `meta[${attrName}="${attrValue}"]`
       const matches = document.querySelectorAll(selector)
+      if (content === undefined || content === null || content === '') {
+        matches.forEach((m) => m.remove())
+        return
+      }
       if (matches.length > 0) {
         matches[0].setAttribute('content', content)
         matches[0].removeAttribute('data-prerender')
-        // Remove duplicate tags from previous page navigations
         for (let i = 1; i < matches.length; i++) {
           matches[i].remove()
         }
@@ -114,21 +124,21 @@ const SEO = ({
     syncMetaTag('name', 'robots', robotsDirective)
 
     // 3. Canonical Link Tag
-    let canonicalTag = document.querySelector('link[rel="canonical"]')
+    const canonicalMatches = document.querySelectorAll('link[rel="canonical"]')
     if (isNoIndex) {
-      if (canonicalTag) canonicalTag.remove()
+      canonicalMatches.forEach((c) => c.remove())
     } else {
-      if (!canonicalTag) {
-        canonicalTag = document.createElement('link')
+      if (canonicalMatches.length > 0) {
+        canonicalMatches[0].setAttribute('href', canonicalUrl)
+        canonicalMatches[0].removeAttribute('data-prerender')
+        for (let i = 1; i < canonicalMatches.length; i++) {
+          canonicalMatches[i].remove()
+        }
+      } else {
+        const canonicalTag = document.createElement('link')
         canonicalTag.setAttribute('rel', 'canonical')
+        canonicalTag.setAttribute('href', canonicalUrl)
         document.head.appendChild(canonicalTag)
-      }
-      canonicalTag.setAttribute('href', canonicalUrl)
-      canonicalTag.removeAttribute('data-prerender')
-      // Remove any duplicate canonical tags
-      const extraCanonicals = document.querySelectorAll('link[rel="canonical"]')
-      for (let i = 1; i < extraCanonicals.length; i++) {
-        extraCanonicals[i].remove()
       }
     }
 
@@ -150,6 +160,7 @@ const SEO = ({
     syncMetaTag('name', 'twitter:image', metaTwitterImage)
 
     // 6. JSON-LD Structured Data Schema Tag
+    document.querySelectorAll('script[type="application/ld+json"][data-prerender]').forEach((s) => s.remove())
     let schemaTag = document.querySelector('script[data-managed="seo-schema"]')
     if (schemaJson) {
       if (!schemaTag) {
@@ -180,40 +191,7 @@ const SEO = ({
     schemaJson
   ])
 
-  return (
-    <Helmet>
-      {/* Standard Meta Tags */}
-      <title>{fullTitle}</title>
-      <meta name="description" content={metaDescription} />
-      <meta name="keywords" content={metaKeywords} />
-      <meta name="robots" content={robotsDirective} />
-      {!isNoIndex && <link rel="canonical" href={canonicalUrl} />}
-
-      {/* Open Graph Tags */}
-      <meta property="og:site_name" content={DEFAULT_META.siteName} />
-      <meta property="og:title" content={metaOgTitle} />
-      <meta property="og:description" content={metaOgDescription} />
-      <meta property="og:type" content={ogType} />
-      <meta property="og:url" content={canonicalUrl} />
-      <meta property="og:image" content={metaOgImage} />
-      <meta property="og:locale" content="en_US" />
-
-      {/* Twitter Card Tags */}
-      <meta name="twitter:card" content={twitterCard} />
-      <meta name="twitter:site" content={DEFAULT_META.twitterHandle} />
-      <meta name="twitter:creator" content={DEFAULT_META.twitterHandle} />
-      <meta name="twitter:title" content={metaTwitterTitle} />
-      <meta name="twitter:description" content={metaTwitterDescription} />
-      <meta name="twitter:image" content={metaTwitterImage} />
-
-      {/* Structured Data (Schema.org JSON-LD) */}
-      {schemaJson && (
-        <script type="application/ld+json">
-          {typeof schemaJson === 'string' ? schemaJson : JSON.stringify(schemaJson)}
-        </script>
-      )}
-    </Helmet>
-  )
+  return null
 }
 
 export default SEO

@@ -5,66 +5,84 @@ import AdminLayout from '@layouts/AdminLayout'
 import AuthLayout from '@layouts/AuthLayout'
 import AdminRoute, { RequireAdminOnly, UserRoute } from '@routes/AdminRoute'
 
+// Retry failed dynamic chunk imports once (e.g. after a fresh deployment swaps asset hashes)
+const lazyWithRetry = (importer) =>
+  lazy(() =>
+    importer().catch((err) => {
+      const storageKey = 'tg_chunk_retry_path'
+      if (typeof window !== 'undefined') {
+        const current = window.location.pathname + window.location.search
+        if (sessionStorage.getItem(storageKey) !== current) {
+          sessionStorage.setItem(storageKey, current)
+          window.location.reload()
+          return new Promise(() => {})
+        }
+        sessionStorage.removeItem(storageKey)
+      }
+      throw err
+    })
+  )
+
 // Pages - Lazy Loaded for performance
-const Home = lazy(() => import('@pages/Home'))
-const About = lazy(() => import('@pages/About'))
-const Services = lazy(() => import('@pages/Services'))
-const ServiceDetails = lazy(() => import('@pages/ServiceDetails'))
-const Blog = lazy(() => import('@pages/Blog'))
-const BlogDetails = lazy(() => import('@pages/BlogDetails'))
-const Careers = lazy(() => import('@pages/Careers'))
-const Contact = lazy(() => import('@pages/Contact'))
-const ContentSyndication = lazy(() => import('@pages/ContentSyndication'))
-const BantLeadGeneration = lazy(() => import('@pages/BantLeadGeneration'))
-const MqlServices = lazy(() => import('@pages/MqlServices'))
-const HqlServices = lazy(() => import('@pages/HqlServices'))
-const SqlServices = lazy(() => import('@pages/SqlServices'))
-const B2bAppointmentSetting = lazy(() => import('@pages/B2bAppointmentSetting'))
-const B2bEmailMarketing = lazy(() => import('@pages/B2bEmailMarketing'))
-const DemandFlowBridge = lazy(() => import('@pages/DemandFlowBridge'))
-const Abm = lazy(() => import('@pages/Abm'))
-const WebinarServices = lazy(() => import('@pages/WebinarServices'))
-const LeadNurturing = lazy(() => import('@pages/LeadNurturing'))
-const DemandGeneration = lazy(() => import('@pages/DemandGeneration'))
-const B2bListBuilding = lazy(() => import('@pages/B2bListBuilding'))
-const DatabaseCleansing = lazy(() => import('@pages/DatabaseCleansing'))
-const FullFunnelDemand = lazy(() => import('@pages/FullFunnelDemand'))
-const AccountBasedExperience = lazy(() => import('@pages/AccountBasedExperience'))
-const Privacy = lazy(() => import('@pages/Privacy'))
-const Terms = lazy(() => import('@pages/Terms'))
-const CookiePolicy = lazy(() => import('@components/cookies/CookiePolicyPage'))
-const Sitemap = lazy(() => import('@pages/Sitemap'))
-const Login = lazy(() => import('@pages/Login'))
-const Register = lazy(() => import('@pages/Register'))
-const NotFound = lazy(() => import('@pages/NotFound'))
+const Home = lazyWithRetry(() => import('@pages/Home'))
+const About = lazyWithRetry(() => import('@pages/About'))
+const Services = lazyWithRetry(() => import('@pages/Services'))
+const ServiceDetails = lazyWithRetry(() => import('@pages/ServiceDetails'))
+const Blog = lazyWithRetry(() => import('@pages/Blog'))
+const BlogDetails = lazyWithRetry(() => import('@pages/BlogDetails'))
+const Careers = lazyWithRetry(() => import('@pages/Careers'))
+const Contact = lazyWithRetry(() => import('@pages/Contact'))
+const ContentSyndication = lazyWithRetry(() => import('@pages/ContentSyndication'))
+const BantLeadGeneration = lazyWithRetry(() => import('@pages/BantLeadGeneration'))
+const MqlServices = lazyWithRetry(() => import('@pages/MqlServices'))
+const HqlServices = lazyWithRetry(() => import('@pages/HqlServices'))
+const SqlServices = lazyWithRetry(() => import('@pages/SqlServices'))
+const B2bAppointmentSetting = lazyWithRetry(() => import('@pages/B2bAppointmentSetting'))
+const B2bEmailMarketing = lazyWithRetry(() => import('@pages/B2bEmailMarketing'))
+const DemandFlowBridge = lazyWithRetry(() => import('@pages/DemandFlowBridge'))
+const Abm = lazyWithRetry(() => import('@pages/Abm'))
+const WebinarServices = lazyWithRetry(() => import('@pages/WebinarServices'))
+const LeadNurturing = lazyWithRetry(() => import('@pages/LeadNurturing'))
+const DemandGeneration = lazyWithRetry(() => import('@pages/DemandGeneration'))
+const B2bListBuilding = lazyWithRetry(() => import('@pages/B2bListBuilding'))
+const DatabaseCleansing = lazyWithRetry(() => import('@pages/DatabaseCleansing'))
+const FullFunnelDemand = lazyWithRetry(() => import('@pages/FullFunnelDemand'))
+const AccountBasedExperience = lazyWithRetry(() => import('@pages/AccountBasedExperience'))
+const Privacy = lazyWithRetry(() => import('@pages/Privacy'))
+const Terms = lazyWithRetry(() => import('@pages/Terms'))
+const CookiePolicy = lazyWithRetry(() => import('@components/cookies/CookiePolicyPage'))
+const Sitemap = lazyWithRetry(() => import('@pages/Sitemap'))
+const Login = lazyWithRetry(() => import('@pages/Login'))
+const Register = lazyWithRetry(() => import('@pages/Register'))
+const NotFound = lazyWithRetry(() => import('@pages/NotFound'))
 
 // Admin Pages - Lazy Loaded
-const Dashboard = lazy(() => import('@pages/Admin/Dashboard'))
-const LiveChat = lazy(() => import('@pages/Admin/LiveChat'))
-const Blogs = lazy(() => import('@pages/Admin/Blogs'))
-const CreateBlog = lazy(() => import('@pages/Admin/CreateBlog'))
-const EditBlog = lazy(() => import('@pages/Admin/EditBlog'))
-const Archives = lazy(() => import('@pages/Admin/Archives'))
-const Drafts = lazy(() => import('@pages/Admin/Drafts'))
-const Jobs = lazy(() => import('@pages/Admin/Jobs'))
-const EditJob = lazy(() => import('@pages/Admin/EditJob'))
-const Applications = lazy(() => import('@pages/Admin/Applications'))
-const Media = lazy(() => import('@pages/Admin/Media'))
-const Categories = lazy(() => import('@pages/Admin/Categories'))
-const Authors = lazy(() => import('@pages/Admin/Authors'))
-const Users = lazy(() => import('@pages/Admin/Users'))
-const Profile = lazy(() => import('@pages/Admin/Profile'))
-const Settings = lazy(() => import('@pages/Admin/Settings'))
-const SEO = lazy(() => import('@pages/Admin/SEO'))
-const SEOAnalytics = lazy(() => import('@pages/Admin/SEOAnalytics'))
-const Leads = lazy(() => import('@pages/Admin/Leads'))
-const AuditLogs = lazy(() => import('@pages/Admin/AuditLogs'))
-const Notifications = lazy(() => import('@pages/Admin/Notifications'))
-const CMSNavbar = lazy(() => import('@pages/Admin/CMSNavbar'))
-const CMSOurClients = lazy(() => import('@pages/Admin/CMSOurClients'))
-const FooterManagement = lazy(() => import('@pages/Admin/FooterManagement'))
-const CareerGallery = lazy(() => import('@pages/Admin/CareerGallery/index.jsx'))
-const PaymentGateways = lazy(() => import('@pages/Admin/PaymentGateways'))
+const Dashboard = lazyWithRetry(() => import('@pages/Admin/Dashboard'))
+const LiveChat = lazyWithRetry(() => import('@pages/Admin/LiveChat'))
+const Blogs = lazyWithRetry(() => import('@pages/Admin/Blogs'))
+const CreateBlog = lazyWithRetry(() => import('@pages/Admin/CreateBlog'))
+const EditBlog = lazyWithRetry(() => import('@pages/Admin/EditBlog'))
+const Archives = lazyWithRetry(() => import('@pages/Admin/Archives'))
+const Drafts = lazyWithRetry(() => import('@pages/Admin/Drafts'))
+const Jobs = lazyWithRetry(() => import('@pages/Admin/Jobs'))
+const EditJob = lazyWithRetry(() => import('@pages/Admin/EditJob'))
+const Applications = lazyWithRetry(() => import('@pages/Admin/Applications'))
+const Media = lazyWithRetry(() => import('@pages/Admin/Media'))
+const Categories = lazyWithRetry(() => import('@pages/Admin/Categories'))
+const Authors = lazyWithRetry(() => import('@pages/Admin/Authors'))
+const Users = lazyWithRetry(() => import('@pages/Admin/Users'))
+const Profile = lazyWithRetry(() => import('@pages/Admin/Profile'))
+const Settings = lazyWithRetry(() => import('@pages/Admin/Settings'))
+const SEO = lazyWithRetry(() => import('@pages/Admin/SEO'))
+const SEOAnalytics = lazyWithRetry(() => import('@pages/Admin/SEOAnalytics'))
+const Leads = lazyWithRetry(() => import('@pages/Admin/Leads'))
+const AuditLogs = lazyWithRetry(() => import('@pages/Admin/AuditLogs'))
+const Notifications = lazyWithRetry(() => import('@pages/Admin/Notifications'))
+const CMSNavbar = lazyWithRetry(() => import('@pages/Admin/CMSNavbar'))
+const CMSOurClients = lazyWithRetry(() => import('@pages/Admin/CMSOurClients'))
+const FooterManagement = lazyWithRetry(() => import('@pages/Admin/FooterManagement'))
+const CareerGallery = lazyWithRetry(() => import('@pages/Admin/CareerGallery/index.jsx'))
+const PaymentGateways = lazyWithRetry(() => import('@pages/Admin/PaymentGateways'))
 
 // Loading Fallback Component
 const PageLoader = () => (
@@ -303,8 +321,8 @@ function AppRoutes() {
         <Route path="/sign-in" element={<Navigate to="/loginadmin" replace />} />
         <Route path="/admin/login" element={<Navigate to="/loginadmin" replace />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/signup" element={<Register />} />
-        <Route path="/sign-up" element={<Register />} />
+        <Route path="/signup" element={<Navigate to="/register" replace />} />
+        <Route path="/sign-up" element={<Navigate to="/register" replace />} />
       </Route>
 
       {/* Admin Routes */}

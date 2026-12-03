@@ -420,8 +420,8 @@ export function syncUrlUtmsWithLastCta() {
           sessionStorage.setItem(LAST_CTA_KEY, JSON.stringify(ctaData))
           localStorage.setItem(PERSISTENT_CTA_KEY, JSON.stringify(ctaData))
         }
-        // Clean address bar so visitors always see clean /contact
-        window.history.replaceState(null, '', '/contact' + window.location.hash)
+        // Clean address bar while preserving React Router history state
+        window.history.replaceState(window.history.state, '', '/contact' + window.location.hash)
       }
     }
   } catch (_) { }

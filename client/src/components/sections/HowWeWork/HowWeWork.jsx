@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Target,
@@ -169,135 +169,12 @@ export const HowWeWork = () => {
   const [activeStage, setActiveStage] = useState(0)
   const currentStage = STAGES[activeStage] || STAGES[0]
 
-  const containerRef = useRef(null)
-  const isWheelingRef = useRef(false)
-  const activeStageRef = useRef(activeStage)
-
-  // Keep ref updated to avoid stale closures in event listeners
-  useEffect(() => {
-    activeStageRef.current = activeStage
-  }, [activeStage])
-
-  // Single-Scroll Step Locking:
-  // When the section is in view, scrolling advances steps 01 -> 02 -> 03 -> 04 -> 05 one scroll at a time.
-  // The screen DOES NOT scroll away; it stays stationary until all steps are completed.
-  useEffect(() => {
-    const handleWheel = (e) => {
-      const el = containerRef.current
-      if (!el) return
-
-      const rect = el.getBoundingClientRect()
-      // Section is considered locked when it is centered or aligned in view
-      const inView = rect.top <= 100 && rect.bottom >= window.innerHeight - 100
-      if (!inView) return
-
-      const isScrollingDown = e.deltaY > 15
-      const isScrollingUp = e.deltaY < -15
-
-      if (!isScrollingDown && !isScrollingUp) return
-
-      const current = activeStageRef.current
-
-      // Downward scroll
-      if (isScrollingDown) {
-        if (current < STAGES.length - 1) {
-          // Prevent screen scroll; lock in place and step forward
-          e.preventDefault()
-          e.stopPropagation()
-          if (!isWheelingRef.current) {
-            isWheelingRef.current = true
-            setActiveStage(current + 1)
-            setTimeout(() => {
-              isWheelingRef.current = false
-            }, 450)
-          }
-        }
-        // When current === STAGES.length - 1 (step 5 completed):
-        // Do NOT preventDefault! Allow normal scroll to the next section!
-      } else if (isScrollingUp) {
-        if (current > 0) {
-          // Prevent screen scroll; lock in place and step backward
-          e.preventDefault()
-          e.stopPropagation()
-          if (!isWheelingRef.current) {
-            isWheelingRef.current = true
-            setActiveStage(current - 1)
-            setTimeout(() => {
-              isWheelingRef.current = false
-            }, 450)
-          }
-        }
-        // When current === 0:
-        // Do NOT preventDefault! Allow normal scroll up to the previous section!
-      }
-    }
-
-    // Touch swipe handling for mobile devices
-    let touchStartY = 0
-    const handleTouchStart = (e) => {
-      touchStartY = e.touches[0].clientY
-    }
-
-    const handleTouchMove = (e) => {
-      const el = containerRef.current
-      if (!el) return
-      const rect = el.getBoundingClientRect()
-      const inView = rect.top <= 80 && rect.bottom >= window.innerHeight - 80
-      if (!inView) return
-
-      const touchY = e.touches[0].clientY
-      const diff = touchStartY - touchY
-
-      const current = activeStageRef.current
-
-      if (diff > 45) {
-        // Swipe Up -> Step forward
-        if (current < STAGES.length - 1) {
-          e.preventDefault()
-          if (!isWheelingRef.current) {
-            isWheelingRef.current = true
-            setActiveStage(current + 1)
-            setTimeout(() => {
-              isWheelingRef.current = false
-            }, 450)
-          }
-        }
-      } else if (diff < -45) {
-        // Swipe Down -> Step backward
-        if (current > 0) {
-          e.preventDefault()
-          if (!isWheelingRef.current) {
-            isWheelingRef.current = true
-            setActiveStage(current - 1)
-            setTimeout(() => {
-              isWheelingRef.current = false
-            }, 450)
-          }
-        }
-      }
-    }
-
-    // Capture phase listener to intercept before window/Lenis
-    window.addEventListener('wheel', handleWheel, { passive: false, capture: true })
-    const el = containerRef.current
-    if (el) {
-      el.addEventListener('touchstart', handleTouchStart, { passive: true })
-      el.addEventListener('touchmove', handleTouchMove, { passive: false })
-    }
-
-    return () => {
-      window.removeEventListener('wheel', handleWheel, { capture: true })
-      if (el) {
-        el.removeEventListener('touchstart', handleTouchStart)
-        el.removeEventListener('touchmove', handleTouchMove)
-      }
-    }
-  }, [])
+  // Note: Do not intercept/block global window wheel or touch scroll so users can always
+  // scroll freely through the page; interactive stage controls below switch steps cleanly.
 
   return (
     <section
       id="how-we-work"
-      ref={containerRef}
       className="relative bg-[#070B14] min-h-screen lg:h-screen w-full flex flex-col justify-center items-center overflow-hidden py-4 sm:py-6 lg:py-8 border-b border-white/[0.08] select-none"
       aria-labelledby="how-we-work-heading"
     >
