@@ -46,13 +46,29 @@ export const verifySmtpEnvironment = () => {
   }
 }
 
-// Create transporter
-export const createTransporter = () => {
+// Helper to get dedicated HR SMTP credentials if configured
+export const getHrSmtpCredentials = () => {
+  const hrPass = process.env.HR_EMAIL_PASSWORD || process.env.CAREER_EMAIL_PASSWORD
+  const hrUser = process.env.HR_EMAIL_USER || process.env.CAREER_EMAIL_USER || 'hr@tarajglobal.com'
+  if (hrPass && hrPass.trim().length > 0) {
+    return { user: hrUser.trim(), pass: hrPass.trim() }
+  }
+  if ((process.env.EMAIL_USER || '').toLowerCase().includes('hr@tarajglobal.com')) {
+    const mainPass = getSmtpPassword()
+    if (mainPass) {
+      return { user: process.env.EMAIL_USER, pass: mainPass }
+    }
+  }
+  return null
+}
+
+// Create transporter (supports optional custom auth for specific mailboxes like HR)
+export const createTransporter = (customAuth = null) => {
   const host = process.env.EMAIL_HOST || process.env.SMTP_HOST || 'smtp.hostinger.com'
   const port = parseInt(process.env.EMAIL_PORT || process.env.SMTP_PORT || '465', 10)
   const isSecure = port === 465 || String(process.env.EMAIL_PORT).trim() === '465' || process.env.EMAIL_SECURE === 'true'
-  const user = process.env.EMAIL_USER || process.env.SMTP_USER || 'info@tarajglobal.com'
-  const pass = getSmtpPassword()
+  const user = customAuth?.user || process.env.EMAIL_USER || process.env.SMTP_USER || 'info@tarajglobal.com'
+  const pass = customAuth?.pass || (customAuth?.user ? null : getSmtpPassword())
 
   return nodemailer.createTransport({
     host,
@@ -67,16 +83,17 @@ export const createTransporter = () => {
 
 // Send email
 export const sendEmail = async (options) => {
-  const user = process.env.EMAIL_USER || process.env.SMTP_USER || 'info@tarajglobal.com'
-  const pass = getSmtpPassword()
+  const customAuth = options.auth || null
+  const user = customAuth?.user || process.env.EMAIL_USER || process.env.SMTP_USER || 'info@tarajglobal.com'
+  const pass = customAuth?.pass || (customAuth?.user ? null : getSmtpPassword())
 
   if (!pass) {
-    console.warn(`⚠️ [Email Service] Skipping email to ${options.to}: process.env.EMAIL_PASSWORD is not set in the server process environment.`)
-    return { success: false, skipped: true, error: 'process.env.EMAIL_PASSWORD is not configured' }
+    console.warn(`⚠️ [Email Service] Skipping email to ${options.to}: password is not set for ${user}.`)
+    return { success: false, skipped: true, error: `process.env.EMAIL_PASSWORD or HR_EMAIL_PASSWORD is not configured for ${user}` }
   }
 
   try {
-    const transporter = createTransporter()
+    const transporter = createTransporter(customAuth)
 
     const fromAddr = options.from || process.env.EMAIL_FROM || user || 'info@tarajglobal.com'
     const formattedFrom = fromAddr.includes('<') ? fromAddr : `"TaRaj Global" <${fromAddr}>`
@@ -96,6 +113,34 @@ export const sendEmail = async (options) => {
   } catch (error) {
     // Sanitize any sensitive strings from error to prevent credential leaks
     const safeMsg = String(error.message || '').replace(/pass(?:word)?\s*[:=]\s*\S+/gi, 'password=***')
+    
+    // Auto-fallback: if SMTP rejected the sender address (e.g. Hostinger 553 "Sender address rejected: not owned by user"),
+    // retry immediately using the authenticated SMTP user with the same display name and preserving Reply-To.
+    if ((safeMsg.includes('553') || safeMsg.includes('Sender address rejected') || safeMsg.includes('not owned by user')) && options.from && !options._retried) {
+      console.warn(`⚠️ SMTP sender address rejected (${options.from}). Retrying with authenticated user (${user}) and preserving Reply-To...`)
+      try {
+        const transporter = createTransporter()
+        const nameMatch = options.from.match(/^"([^"]+)"/)
+        const displayName = nameMatch ? nameMatch[1] : 'TaRaj Global'
+        const retryFrom = `"${displayName}" <${user}>`
+        const retryReplyTo = options.replyTo || options.from.replace(/^.*<([^>]+)>.*$/, '$1')
+
+        const retryOptions = {
+          from: retryFrom,
+          to: options.to,
+          replyTo: retryReplyTo,
+          subject: options.subject,
+          html: options.html,
+          text: options.text || (options.html ? options.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '')
+        }
+        const retryInfo = await transporter.sendMail(retryOptions)
+        console.log(`✅ Fallback email sent successfully to ${options.to}: ${retryInfo.messageId}`)
+        return { success: true, messageId: retryInfo.messageId }
+      } catch (retryError) {
+        console.error(`❌ Fallback email failed to ${options.to}:`, retryError.message)
+      }
+    }
+
     if (error.code === 'EAUTH' || safeMsg.includes('530') || safeMsg.includes('535') || safeMsg.includes('Authentication failed') || safeMsg.includes('Authentication required')) {
       console.error(`❌ SMTP AUTHENTICATION ERROR when sending to ${options.to}: Invalid credentials or authentication failed on ${process.env.EMAIL_HOST || 'smtp.hostinger.com'}. Please verify mailbox password for ${user} in Hostinger.`)
     } else if (safeMsg.includes('550-5.4.5') || safeMsg.includes('Daily user sending limit exceeded')) {
@@ -159,7 +204,12 @@ export const sendPasswordResetEmail = async (user, resetToken) => {
 
 // Send new application notification to admin/recruiter
 export const sendNewApplicationNotification = async (application, job, recipients) => {
-  const adminEmail = recipients || process.env.CAREER_EMAIL || process.env.HR_EMAIL || 'hr@tarajglobal.com'
+  const hrEmail = recipients || process.env.HR_EMAIL || process.env.CAREER_EMAIL || 'hr@tarajglobal.com'
+  const hrAuth = getHrSmtpCredentials()
+  const authenticatedSender = hrAuth ? hrAuth.user : (process.env.EMAIL_USER || 'info@tarajglobal.com')
+  const hrFrom = process.env.HR_EMAIL_FROM
+    ? (process.env.HR_EMAIL_FROM.includes('<') ? process.env.HR_EMAIL_FROM : `"TaRaj Global HR" <${process.env.HR_EMAIL_FROM}>`)
+    : `"TaRaj Global HR" <${authenticatedSender}>`
   const candidateName = `${application.first_name || ''} ${application.last_name || ''}`.trim() || 'Candidate'
   const jobTitle = job?.title || application.job_title || 'Career Position'
 
@@ -208,7 +258,10 @@ export const sendNewApplicationNotification = async (application, job, recipient
   `
 
   return sendEmail({
-    to: adminEmail,
+    auth: hrAuth,
+    to: hrEmail,
+    from: hrFrom,
+    replyTo: application.email,
     subject: `[New Applicant] ${candidateName} - ${jobTitle}`,
     html,
     text: `New application for ${jobTitle} from ${candidateName} (${application.email}, Phone: ${application.phone || 'N/A'}).`
@@ -217,6 +270,12 @@ export const sendNewApplicationNotification = async (application, job, recipient
 
 // Send application confirmation email to candidate
 export const sendCandidateApplicationConfirmation = async (application, job) => {
+  const hrEmail = process.env.HR_EMAIL || process.env.CAREER_EMAIL || 'hr@tarajglobal.com'
+  const hrAuth = getHrSmtpCredentials()
+  const authenticatedSender = hrAuth ? hrAuth.user : (process.env.EMAIL_USER || 'info@tarajglobal.com')
+  const hrFrom = process.env.HR_EMAIL_FROM
+    ? (process.env.HR_EMAIL_FROM.includes('<') ? process.env.HR_EMAIL_FROM : `"TaRaj Global Careers" <${process.env.HR_EMAIL_FROM}>`)
+    : `"TaRaj Global Careers" <${authenticatedSender}>`
   const candidateName = `${application.first_name || ''} ${application.last_name || ''}`.trim() || 'Applicant'
   const jobTitle = job?.title || application.job_title || 'Career Position'
 
@@ -274,7 +333,10 @@ export const sendCandidateApplicationConfirmation = async (application, job) => 
   `
 
   return sendEmail({
+    auth: hrAuth,
     to: application.email,
+    from: hrFrom,
+    replyTo: hrEmail,
     subject: `Application Received: ${jobTitle} - Taraj Global`,
     html,
     text: `Hello ${candidateName}, Thank you for applying for the position of ${jobTitle} at Taraj Global Solutions. We have received your application and resume. Our recruitment team will review your qualifications and contact you if there is a match.`

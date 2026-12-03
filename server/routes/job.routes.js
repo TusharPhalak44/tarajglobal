@@ -141,10 +141,10 @@ router.post('/job-application', formLimiter, upload.single('resume'), async (req
       result = fallbackRes
     }
 
-    // Notify admins and candidate about new application
+    // Notify HR and candidate about new application
     const application = { first_name, last_name, email, phone, resume_path, cta_button, cta_section, source_page }
     const job = { title: job_title }
-    const adminEmail = process.env.CAREER_EMAIL || process.env.HR_EMAIL || 'hr@tarajglobal.com'
+    const hrEmail = process.env.HR_EMAIL || process.env.CAREER_EMAIL || 'hr@tarajglobal.com'
     
     // 1. Send in-app notification to admins
     try {
@@ -158,15 +158,15 @@ router.post('/job-application', formLimiter, upload.single('resume'), async (req
       console.error('Failed to create in-app notification:', inAppError.message)
     }
 
-    // 2. Send email notification to Admin/Recruiter
+    // 2. Send email notification to HR / Recruiter (received at hr@tarajglobal.com)
     try {
-      const adminMailRes = await emailService.sendNewApplicationNotification(application, job, adminEmail)
-      console.log('Admin notification email result:', adminMailRes)
-    } catch (adminEmailError) {
-      console.error('Failed to send admin notification email:', adminEmailError.message)
+      const hrMailRes = await emailService.sendNewApplicationNotification(application, job, hrEmail)
+      console.log('HR notification email result:', hrMailRes)
+    } catch (hrEmailError) {
+      console.error('Failed to send HR notification email:', hrEmailError.message)
     }
 
-    // 3. Send confirmation email to Candidate
+    // 3. Send confirmation email to Candidate (sent from hr@tarajglobal.com)
     try {
       const candidateMailRes = await emailService.sendCandidateApplicationConfirmation(application, job)
       console.log('Candidate confirmation email result:', candidateMailRes)

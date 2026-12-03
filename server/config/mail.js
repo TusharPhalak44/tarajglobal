@@ -48,6 +48,7 @@ export const sendEmail = async (options) => {
     const mailOptions = {
       from,
       to: options.to,
+      replyTo: options.replyTo,
       subject: options.subject,
       html: options.html,
       text: options.text || (options.html ? options.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '')

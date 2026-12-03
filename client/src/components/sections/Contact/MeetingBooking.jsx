@@ -1,15 +1,34 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, RefreshCw, CheckCircle, Calendar, Sparkles, ArrowRight } from 'lucide-react'
 import { getAttribution } from '@utils/attribution'
+import { contactAPI } from '@api/contact.api'
 
 const DEFAULT_CALENDLY_URL =
-  import.meta.env.VITE_CALENDLY_URL || 'https://calendly.com/tgs-admin001/30min'
+  import.meta.env.VITE_CALENDLY_URL || 'https://calendly.com/tarajglobal-info/30min'
 
 const MeetingBooking = ({ isOpen, onClose }) => {
   const [iframeLoading, setIframeLoading] = useState(true)
   const [isScheduled, setIsScheduled] = useState(false)
   const [iframeKey, setIframeKey] = useState(1)
+  const hasNotifiedRef = useRef(false)
+
+  const notifyBackendBooking = (payload = {}) => {
+    if (hasNotifiedRef.current) return
+    hasNotifiedRef.current = true
+    let attribution = {}
+    try {
+      attribution = getAttribution() || {}
+    } catch (_) {}
+    contactAPI
+      .notifyCalendlyScheduled({
+        eventUri: payload?.event?.uri || '',
+        inviteeUri: payload?.invitee?.uri || '',
+        attribution,
+        pageUrl: typeof window !== 'undefined' ? window.location.href : '',
+      })
+      .catch(() => {})
+  }
 
   // Load official Calendly widget script to support native responsive sizing & dropdowns
   useEffect(() => {
@@ -27,12 +46,14 @@ const MeetingBooking = ({ isOpen, onClose }) => {
     let hasLoaded = false
     const handleCalendlyMessage = (e) => {
       try {
+        if (e.origin && !e.origin.includes('calendly.com')) return
         let data = e.data
         if (typeof data === 'string') {
           try {
             data = JSON.parse(data)
           } catch {
             if (data.includes('event_scheduled') || data.includes('scheduled')) {
+              notifyBackendBooking({})
               setIsScheduled(true)
               setIframeLoading(false)
               return
@@ -41,6 +62,7 @@ const MeetingBooking = ({ isOpen, onClose }) => {
         }
         const eventName = (data?.event || data?.action || '') + ''
         if (eventName.toLowerCase().includes('event_scheduled') || eventName.includes('scheduled')) {
+          notifyBackendBooking(data?.payload || {})
           setIsScheduled(true)
           setIframeLoading(false)
         }
@@ -50,6 +72,7 @@ const MeetingBooking = ({ isOpen, onClose }) => {
           if (h > 600) {
             hasLoaded = true
           } else if (hasLoaded && h > 0 && h < 580) {
+            notifyBackendBooking({})
             setIsScheduled(true)
             setIframeLoading(false)
           }
@@ -96,6 +119,7 @@ const MeetingBooking = ({ isOpen, onClose }) => {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
+      hasNotifiedRef.current = false
       setIsScheduled(false)
       setIframeLoading(true)
       // Safety timeout to dismiss loading skeleton if iframe load is slow or silent
@@ -123,6 +147,7 @@ const MeetingBooking = ({ isOpen, onClose }) => {
   }, [isOpen, onClose])
 
   const handleBookAnother = () => {
+    hasNotifiedRef.current = false
     setIsScheduled(false)
     setIframeLoading(true)
     setIframeKey((prev) => prev + 1)

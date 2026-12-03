@@ -786,6 +786,345 @@ router.delete('/:id', authenticate, authorize('admin'), async (req, res) => {
   }
 })
 
+const recentCalendlyIds = new Set()
+
+const rememberCalendlyId = (id) => {
+  if (!id) return false
+  if (recentCalendlyIds.has(id)) return true
+  if (recentCalendlyIds.size >= 500) {
+    const first = recentCalendlyIds.values().next().value
+    recentCalendlyIds.delete(first)
+  }
+  recentCalendlyIds.add(id)
+  return false
+}
+
+const isValidCalendlyApiUri = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return false
+  try {
+    const parsed = new URL(value.trim())
+    return parsed.protocol === 'https:' && parsed.hostname === 'api.calendly.com'
+  } catch {
+    return false
+  }
+}
+
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]))
+
+/**
+ * Persist a Calendly booking and dispatch branded confirmation + admin notification emails.
+ */
+const processCalendlyBooking = async ({
+  bookingId,
+  fullName = 'Calendly Invitee',
+  email,
+  company = 'Enterprise Partner',
+  phone = '',
+  startTime,
+  endTime,
+  timeZone = 'America/New_York',
+  meetingType = 'Strategy Call',
+  sendClientEmail = true,
+}) => {
+  if (!startTime || !email) return { processed: false, reason: 'missing_start_or_email' }
+  if (rememberCalendlyId(bookingId)) return { processed: false, duplicate: true }
+
+  const FROM_EMAIL = getFromEmail()
+  const ADMIN_EMAIL = getAdminEmail()
+  const startUtc = new Date(startTime)
+  const dateKey = startUtc.toISOString().split('T')[0]
+  const timeKey = startUtc.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone
+  })
+
+  try {
+    const existing = await Meeting.findByBookingId(bookingId)
+    if (existing) {
+      return { processed: false, duplicate: true }
+    }
+    await Meeting.create({
+      bookingId,
+      fullName,
+      email,
+      company,
+      phone,
+      date: dateKey,
+      time: timeKey,
+      timeZone,
+      meetingType
+    })
+    console.log(`✅ [Calendly] Synced booking ${bookingId} (${dateKey} ${timeKey}) for ${email}`)
+  } catch (dbErr) {
+    console.warn(`⚠️ [Calendly] DB sync skipped for ${bookingId}:`, dbErr.message)
+  }
+
+  const displayDate = startUtc.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone,
+  })
+
+  try {
+    await notificationHelper.notifyAdmins({
+      title: '📅 New Calendly Meeting Booked',
+      message: `${fullName} (${company}) scheduled a ${meetingType} for ${displayDate} at ${timeKey} (${timeZone}).`,
+      type: 'success',
+      link: '/admin/meetings'
+    })
+  } catch (notifErr) {
+    console.warn('⚠️ [Calendly] In-app admin notification failed:', notifErr.message)
+  }
+
+  const fmtIcal = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const startUTC = fmtIcal(startUtc)
+  const endUTC = endTime ? fmtIcal(new Date(endTime)) : fmtIcal(new Date(startUtc.getTime() + 30 * 60000))
+  const dtStamp = fmtIcal(new Date())
+
+  const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+    meetingType || 'Strategy Call with Taraj Global'
+  )}&dates=${startUTC}/${endUTC}&details=${encodeURIComponent(
+    `Strategy Call meeting with ${fullName} (${company}).\nEmail: ${email}\nPhone: ${phone || 'N/A'}`
+  )}&location=${encodeURIComponent('Online Strategy Call (Taraj Global)')}&add=${encodeURIComponent(email)}`
+
+  const eventUid = `calendly-${bookingId}@tarajglobal.com`
+  const icalContent = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Taraj Global Solutions//Meeting System//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:REQUEST',
+    'BEGIN:VEVENT',
+    `UID:${eventUid}`,
+    `DTSTAMP:${dtStamp}`,
+    `DTSTART:${startUTC}`,
+    `DTEND:${endUTC}`,
+    `SUMMARY:${meetingType || 'Strategy Call with Taraj Global'}`,
+    `DESCRIPTION:Strategy Call meeting booked by ${fullName} (${company}, ${email}, Phone: ${phone || 'N/A'}).`,
+    'LOCATION:Online Strategy Call (Taraj Global)',
+    `ORGANIZER;CN="Taraj Global":mailto:${ADMIN_EMAIL}`,
+    `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN="${fullName}":mailto:${email}`,
+    `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE;CN="Taraj Global Admin":mailto:${ADMIN_EMAIL}`,
+    'STATUS:CONFIRMED',
+    'SEQUENCE:0',
+    'TRANSP:OPAQUE',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n')
+
+  const userMailOptions = {
+    from: FROM_EMAIL,
+    to: email,
+    replyTo: ADMIN_EMAIL,
+    subject: `Your Meeting with Taraj Global is Confirmed — ${displayDate}`,
+    text: `Hi ${fullName},\n\nThank you for scheduling a meeting with Taraj Global.\n\nMeeting Details:\n- Date: ${displayDate}\n- Time: ${timeKey}\n- Time Zone: ${timeZone}\n\nAdd to Google Calendar:\n${googleCalUrl}\n\nBest regards,\nTaraj Global\ninfo@tarajglobal.com | +91 96655-99442`,
+    html: renderClientMeetingConfirmedEmail({
+      fullName,
+      company,
+      displayDate,
+      time: timeKey,
+      finalTimeZone: timeZone,
+      email,
+      googleCalUrl,
+      bookingId,
+    }),
+    icalEvent: {
+      filename: 'invite.ics',
+      method: 'REQUEST',
+      content: icalContent
+    }
+  }
+
+  const adminMailOptions = {
+    from: FROM_EMAIL,
+    to: ADMIN_EMAIL,
+    replyTo: email,
+    subject: `New Calendly Booking: ${fullName} (${company}) — ${displayDate}`,
+    text: `New Meeting Booking via Calendly\n\nCustomer: ${fullName}\nEmail: ${email}\nCompany: ${company}\nPhone: ${phone || 'N/A'}\n\nDate: ${displayDate}\nTime: ${timeKey}\nTimezone: ${timeZone}\nBooking ID: ${bookingId}\n\nAdd to Google Calendar:\n${googleCalUrl}`,
+    html: renderAdminMeetingConfirmedEmail({
+      fullName,
+      email,
+      company,
+      phone,
+      displayDate,
+      time: timeKey,
+      finalTimeZone: timeZone,
+      bookingId,
+      googleCalUrl,
+    })
+  }
+
+  const activeTransporter = getTransporter()
+  const emailTasks = [
+    activeTransporter.sendMail(adminMailOptions)
+      .then(() => console.log(`✅ [Calendly] Admin notification email sent to: ${ADMIN_EMAIL}`))
+      .catch((err) => logEmailError('Calendly Admin Notification', err)),
+    benchmarkService.syncLead({
+      name: fullName,
+      email,
+      phone,
+      company,
+      source: 'Calendly Consultation Booking'
+    }).catch((bErr) => console.warn('[Benchmark] Calendly sync notice:', bErr.message))
+  ]
+
+  if (sendClientEmail) {
+    emailTasks.unshift(
+      activeTransporter.sendMail(userMailOptions)
+        .then(() => console.log(`✅ [Calendly] Client confirmation email sent to: ${email}`))
+        .catch((err) => logEmailError('Calendly Client Confirmation', err))
+    )
+  }
+
+  Promise.allSettled(emailTasks).catch((err) => console.error('[Calendly] Email dispatch error:', err))
+  return { processed: true, bookingId }
+}
+
+// @route   POST /api/contact/calendly-scheduled
+// @desc    Notify admin (and sync full invitee details if CALENDLY_API_TOKEN is set) when a user books via Calendly embed
+// @access  Public
+router.post('/calendly-scheduled', formLimiter, async (req, res) => {
+  try {
+    const { eventUri = '', inviteeUri = '', attribution = {}, pageUrl = '' } = req.body || {}
+
+    const safeEventUri = isValidCalendlyApiUri(eventUri) ? eventUri.trim() : ''
+    const safeInviteeUri = isValidCalendlyApiUri(inviteeUri) ? inviteeUri.trim() : ''
+    const rawId = safeInviteeUri ? safeInviteeUri.split('/').pop() : (safeEventUri ? safeEventUri.split('/').pop() : '')
+    const bookingId = rawId || `CAL-${Date.now()}`
+
+    // Respond immediately so modal UI is never blocked
+    res.status(200).json({ received: true, bookingId })
+
+    const calendlyToken = (process.env.CALENDLY_API_TOKEN || '').trim()
+
+    if (calendlyToken && safeInviteeUri) {
+      try {
+        const headers = { Authorization: `Bearer ${calendlyToken}`, 'Content-Type': 'application/json' }
+        const [invRes, evtRes] = await Promise.all([
+          fetch(safeInviteeUri, { headers, signal: AbortSignal.timeout(8000) }),
+          safeEventUri ? fetch(safeEventUri, { headers, signal: AbortSignal.timeout(8000) }) : Promise.resolve(null)
+        ])
+
+        if (invRes.ok) {
+          const invJson = await invRes.json()
+          const invitee = invJson?.resource || invJson
+          const evtJson = evtRes && evtRes.ok ? await evtRes.json() : null
+          const scheduledEvent = evtJson?.resource || evtJson || {}
+
+          const companyQ = invitee?.questions_and_answers?.find((q) => /company|organization/i.test(q.question))
+          const phoneQ = invitee?.questions_and_answers?.find((q) => /phone|mobile|contact/i.test(q.question))
+          const email = invitee?.email
+          const startTime = scheduledEvent?.start_time
+
+          if (email && startTime) {
+            await processCalendlyBooking({
+              bookingId,
+              fullName: invitee?.name || 'Calendly Invitee',
+              email,
+              company: companyQ?.answer || 'Enterprise Partner',
+              phone: invitee?.text_reminder_number || phoneQ?.answer || '',
+              startTime,
+              endTime: scheduledEvent?.end_time,
+              timeZone: invitee?.timezone || scheduledEvent?.timezone || 'America/New_York',
+              meetingType: scheduledEvent?.name || 'Strategy Call',
+              sendClientEmail: true,
+            })
+            return
+          }
+        } else {
+          console.warn(`⚠️ [Calendly API] Invitee lookup returned ${invRes.status}; falling back to admin alert email.`)
+        }
+      } catch (apiErr) {
+        console.warn('⚠️ [Calendly API] Lookup failed; falling back to admin alert email:', apiErr.message)
+      }
+    }
+
+    // Fallback when CALENDLY_API_TOKEN is not configured or lookup fails:
+    // Still notify ADMIN_EMAIL (info@tarajglobal.com) and create an in-app notification immediately.
+    if (rememberCalendlyId(bookingId)) return
+
+    const ADMIN_EMAIL = getAdminEmail()
+    const FROM_EMAIL = getFromEmail()
+    const bookedAt = new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
+    const sourcePage = attribution?.source_page || pageUrl || '/'
+    const utmSummary = [
+      attribution?.cta_button && `CTA: ${attribution.cta_button}`,
+      attribution?.cta_section && `Section: ${attribution.cta_section}`,
+      attribution?.utm_source && `Source: ${attribution.utm_source}`,
+      attribution?.utm_medium && `Medium: ${attribution.utm_medium}`,
+      attribution?.utm_campaign && `Campaign: ${attribution.utm_campaign}`,
+    ].filter(Boolean).join(' | ')
+
+    notificationHelper.notifyAdmins({
+      title: '📅 New Calendly Booking Completed',
+      message: `A prospect scheduled a 30-min call via Calendly (${sourcePage}). Ref: ${bookingId}`,
+      type: 'success',
+      link: '/admin/meetings'
+    }).catch((err) => console.warn('⚠️ [Calendly] In-app notification failed:', err.message))
+
+    const adminAlertMail = {
+      from: FROM_EMAIL,
+      to: ADMIN_EMAIL,
+      subject: `New Calendly Strategy Call Scheduled (${bookedAt} IST)`,
+      text: [
+        'A prospect just completed a meeting booking via the Calendly widget on the website.',
+        '',
+        `Booked At (IST): ${bookedAt}`,
+        `Reference ID: ${bookingId}`,
+        `Source Page: ${sourcePage}`,
+        utmSummary ? `Attribution: ${utmSummary}` : null,
+        safeEventUri ? `Calendly Event URI: ${safeEventUri}` : null,
+        safeInviteeUri ? `Calendly Invitee URI: ${safeInviteeUri}` : null,
+        '',
+        'Check your Calendly dashboard (https://calendly.com/app/scheduled_events/user/me) for full prospect contact details.',
+        'Tip: Set CALENDLY_API_TOKEN in server/.env to automatically include prospect name, email, and time in this notification.'
+      ].filter((line) => line !== null).join('\n'),
+      html: `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 14px; overflow: hidden; background: #FFFFFF;">
+          <div style="background: linear-gradient(135deg, #070D1B 0%, #0D2754 100%); padding: 24px 28px; color: #FFFFFF;">
+            <div style="font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #00A6FF; text-transform: uppercase;">TARAJ GLOBAL • CALENDLY ALERT</div>
+            <h2 style="margin: 8px 0 0 0; font-size: 20px; font-weight: 800;">New Strategy Call Scheduled via Calendly</h2>
+          </div>
+          <div style="padding: 24px 28px; color: #1E293B; line-height: 1.6; font-size: 14px;">
+            <p style="margin-top: 0;">A prospect has just scheduled a meeting through the website's Calendly scheduler.</p>
+            <table style="width: 100%; border-collapse: collapse; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; margin: 16px 0;">
+              <tr><td style="padding: 10px 14px; font-weight: 700; width: 150px; border-bottom: 1px solid #E2E8F0;">Booked At (IST)</td><td style="padding: 10px 14px; border-bottom: 1px solid #E2E8F0;">${escapeHtml(bookedAt)}</td></tr>
+              <tr><td style="padding: 10px 14px; font-weight: 700; border-bottom: 1px solid #E2E8F0;">Reference ID</td><td style="padding: 10px 14px; font-family: monospace; border-bottom: 1px solid #E2E8F0;">${escapeHtml(bookingId)}</td></tr>
+              <tr><td style="padding: 10px 14px; font-weight: 700; border-bottom: 1px solid #E2E8F0;">Origin Page</td><td style="padding: 10px 14px; border-bottom: 1px solid #E2E8F0;">${escapeHtml(sourcePage)}</td></tr>
+              ${utmSummary ? `<tr><td style="padding: 10px 14px; font-weight: 700;">Attribution</td><td style="padding: 10px 14px;">${escapeHtml(utmSummary)}</td></tr>` : ''}
+            </table>
+            <p style="margin: 18px 0; text-align: center;">
+              <a href="https://calendly.com/app/scheduled_events/user/me" target="_blank" style="background: #00A6FF; color: #FFFFFF; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; display: inline-block;">View Booking in Calendly</a>
+            </p>
+            <p style="font-size: 12px; color: #64748B; margin-bottom: 0;">Note: To automatically include the prospect's name, email, and meeting time here and sync to the CRM database, add <code>CALENDLY_API_TOKEN</code> in <code>server/.env</code>.</p>
+          </div>
+        </div>
+      `
+    }
+
+    const activeTransporter = getTransporter()
+    activeTransporter.sendMail(adminAlertMail)
+      .then(() => console.log(`✅ [Calendly Embed] Admin alert email sent to: ${ADMIN_EMAIL}`))
+      .catch((err) => logEmailError('Calendly Embed Admin Alert', err))
+  } catch (err) {
+    console.error('❌ [Calendly Scheduled Error]:', err.message)
+    if (!res.headersSent) {
+      res.status(200).json({ received: true })
+    }
+  }
+})
+
 // @route   POST /api/contact/webhook/calendly
 // @desc    Handle official Calendly webhook events (invitee.created, invitee.canceled)
 //          Sends premium branded emails to both client & admin on each event.
@@ -850,135 +1189,20 @@ router.post('/webhook/calendly', async (req, res) => {
       const bookingId = bookingUri ? bookingUri.split('/').pop() : `CAL-${Date.now()}`
 
       if (startTime && email) {
-        const startUtc = new Date(startTime)
-        const dateKey = startUtc.toISOString().split('T')[0]
-        const timeZone = scheduledEvent.timezone || payload.timezone || 'America/New_York'
-        const timeKey = startUtc.toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-          timeZone
-        })
-
         const companyQ = payload.questions_and_answers?.find(q => /company/i.test(q.question))
-        const company = companyQ?.answer || 'Enterprise Partner'
-        const phone = payload.text_reminder_number || ''
-
-        // Deduplication check: check if already synced
-        const existing = await Meeting.findByBookingId(bookingId)
-        if (!existing) {
-          await Meeting.create({
-            fullName,
-            email,
-            company,
-            phone,
-            date: dateKey,
-            time: timeKey,
-            timeZone,
-            meetingType: scheduledEvent.name || 'Strategy Call'
-          })
-          console.log(`✅ [Calendly Webhook] Synced booking ${bookingId} (${dateKey} ${timeKey}) for ${email}`)
-        }
-
-        // ── Send premium branded emails ──────────────────────────────
-        const displayDate = startUtc.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          timeZone,
+        const phoneQ = payload.questions_and_answers?.find(q => /phone|mobile|contact/i.test(q.question))
+        await processCalendlyBooking({
+          bookingId,
+          fullName,
+          email,
+          company: companyQ?.answer || 'Enterprise Partner',
+          phone: payload.text_reminder_number || phoneQ?.answer || '',
+          startTime,
+          endTime,
+          timeZone: scheduledEvent.timezone || payload.timezone || 'America/New_York',
+          meetingType: scheduledEvent.name || 'Strategy Call',
+          sendClientEmail: true,
         })
-
-        // Build iCal & Google Calendar URL
-        const fmtIcal = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-        const startUTC = fmtIcal(startUtc)
-        const endUTC = endTime ? fmtIcal(new Date(endTime)) : fmtIcal(new Date(startUtc.getTime() + 30 * 60000))
-        const dtStamp = fmtIcal(new Date())
-
-        const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-          scheduledEvent.name || 'Strategy Call with Taraj Global'
-        )}&dates=${startUTC}/${endUTC}&details=${encodeURIComponent(
-          `Strategy Call meeting with ${fullName} (${company}).\nEmail: ${email}\nPhone: ${phone || 'N/A'}`
-        )}&location=${encodeURIComponent('Online Strategy Call (Taraj Global)')}&add=${encodeURIComponent(email)}`
-
-        const eventUid = `calendly-${bookingId}@tarajglobal.com`
-        const icalContent = [
-          'BEGIN:VCALENDAR',
-          'VERSION:2.0',
-          'PRODID:-//Taraj Global Solutions//Meeting System//EN',
-          'CALSCALE:GREGORIAN',
-          'METHOD:REQUEST',
-          'BEGIN:VEVENT',
-          `UID:${eventUid}`,
-          `DTSTAMP:${dtStamp}`,
-          `DTSTART:${startUTC}`,
-          `DTEND:${endUTC}`,
-          `SUMMARY:${scheduledEvent.name || 'Strategy Call with Taraj Global'}`,
-          `DESCRIPTION:Strategy Call meeting booked by ${fullName} (${company}, ${email}, Phone: ${phone || 'N/A'}).`,
-          'LOCATION:Online Strategy Call (Taraj Global)',
-          `ORGANIZER;CN="Taraj Global":mailto:${ADMIN_EMAIL}`,
-          `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN="${fullName}":mailto:${email}`,
-          'STATUS:CONFIRMED',
-          'SEQUENCE:0',
-          'TRANSP:OPAQUE',
-          'END:VEVENT',
-          'END:VCALENDAR'
-        ].join('\r\n')
-
-        // Client confirmation email (premium branded)
-        const userMailOptions = {
-          from: FROM_EMAIL,
-          to: email,
-          replyTo: ADMIN_EMAIL,
-          subject: `Your Meeting with Taraj Global is Confirmed — ${displayDate}`,
-          text: `Hi ${fullName},\n\nThank you for scheduling a meeting with Taraj Global.\n\nMeeting Details:\n- Date: ${displayDate}\n- Time: ${timeKey}\n- Time Zone: ${timeZone}\n\nAdd to Google Calendar:\n${googleCalUrl}\n\nBest regards,\nTaraj Global\ninfo@tarajglobal.com | +91 96655-99442`,
-          html: renderClientMeetingConfirmedEmail({
-            fullName,
-            company,
-            displayDate,
-            time: timeKey,
-            finalTimeZone: timeZone,
-            email,
-            googleCalUrl,
-            bookingId,
-          }),
-          icalEvent: {
-            filename: 'invite.ics',
-            method: 'REQUEST',
-            content: icalContent
-          }
-        }
-
-        // Admin notification email (premium branded)
-        const adminMailOptions = {
-          from: FROM_EMAIL,
-          to: ADMIN_EMAIL,
-          replyTo: email,
-          subject: `New Calendly Booking: ${fullName} (${company}) — ${displayDate}`,
-          text: `New Meeting Booking via Calendly\n\nCustomer: ${fullName}\nEmail: ${email}\nCompany: ${company}\nPhone: ${phone || 'N/A'}\n\nDate: ${displayDate}\nTime: ${timeKey}\nTimezone: ${timeZone}\nBooking ID: ${bookingId}\n\nAdd to Google Calendar:\n${googleCalUrl}`,
-          html: renderAdminMeetingConfirmedEmail({
-            fullName,
-            email,
-            company,
-            phone,
-            displayDate,
-            time: timeKey,
-            finalTimeZone: timeZone,
-            bookingId,
-            googleCalUrl,
-          })
-        }
-
-        // Dispatch emails in background
-        const activeTransporter = getTransporter()
-        Promise.allSettled([
-          activeTransporter.sendMail(userMailOptions)
-            .then(() => console.log(`✅ [Calendly Webhook] Client confirmation email sent to: ${email}`))
-            .catch((err) => logEmailError('Calendly Client Confirmation', err)),
-          activeTransporter.sendMail(adminMailOptions)
-            .then(() => console.log(`✅ [Calendly Webhook] Admin notification email sent to: ${ADMIN_EMAIL}`))
-            .catch((err) => logEmailError('Calendly Admin Notification', err))
-        ]).catch((err) => console.error('[Calendly Webhook] Email dispatch error:', err))
       }
 
     } else if (eventType === 'invitee.canceled') {

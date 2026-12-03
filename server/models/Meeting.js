@@ -3,21 +3,21 @@ import crypto from 'crypto'
 
 class Meeting {
   static async create(meetingData) {
-    const bookingId = crypto.randomUUID()
+    const bookingId = String(meetingData.bookingId || crypto.randomUUID()).slice(0, 50)
     const [result] = await db.execute(
       `INSERT INTO meetings (booking_id, full_name, email, company, phone, meeting_date, meeting_time, time_zone, meeting_type, status) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         bookingId,
-        meetingData.fullName,
-        meetingData.email,
-        meetingData.company,
-        meetingData.phone || '',
+        String(meetingData.fullName || 'Calendly Invitee').slice(0, 100),
+        String(meetingData.email || '').slice(0, 255),
+        String(meetingData.company || 'Enterprise Partner').slice(0, 100),
+        String(meetingData.phone || '').slice(0, 20),
         meetingData.date,
-        meetingData.time,
-        meetingData.timeZone,
-        meetingData.meetingType || 'Strategy Call',
-        'pending'
+        String(meetingData.time || '').slice(0, 20),
+        String(meetingData.timeZone || 'America/New_York').slice(0, 100),
+        String(meetingData.meetingType || 'Strategy Call').slice(0, 50),
+        meetingData.status || 'pending'
       ]
     )
     return { insertId: result.insertId, bookingId }

@@ -29,14 +29,17 @@ services:
       - DB_NAME=tarajglobal
       - DB_PORT=3306
       - CLIENT_URL=http://localhost:3001
-      - EMAIL_HOST=smtp.gmail.com
-      - EMAIL_PORT=587
-      - EMAIL_USER=tgs.admin001@gmail.com
-      - EMAIL_PASSWORD=mxxg rgnm vcli bdtn
-      - EMAIL_FROM=tgs.admin001@gmail.com
-      - ADMIN_EMAIL=tgs.admin001@gmail.com
-      - CAREER_EMAIL=hr@tarajglobal.com
-      - HR_EMAIL=hr@tarajglobal.com
+      - EMAIL_HOST=${EMAIL_HOST:-smtp.hostinger.com}
+      - EMAIL_PORT=${EMAIL_PORT:-465}
+      - EMAIL_USER=${EMAIL_USER:-info@tarajglobal.com}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD:-Tgsspace@2026}
+      - EMAIL_FROM=${EMAIL_FROM:-info@tarajglobal.com}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-info@tarajglobal.com}
+      - CAREER_EMAIL=${CAREER_EMAIL:-hr@tarajglobal.com}
+      - HR_EMAIL=${HR_EMAIL:-hr@tarajglobal.com}
+      - HR_EMAIL_FROM=${HR_EMAIL_FROM:-hr@tarajglobal.com}
+      - HR_EMAIL_USER=${HR_EMAIL_USER:-hr@tarajglobal.com}
+      - HR_EMAIL_PASSWORD=${HR_EMAIL_PASSWORD}
     depends_on:
       - db
     volumes:
