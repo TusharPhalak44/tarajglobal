@@ -11,7 +11,7 @@ import Testimonials from '@components/sections/Testimonials/Testimonials'
 import WhyTarajGlobal from '@components/sections/WhyTarajGlobal/WhyTarajGlobal'
 import HowWeWork from '@components/sections/HowWeWork/HowWeWork'
 import HomeFAQ from '@components/sections/FAQ/HomeFAQ'
-import AudienceIntelligence from '@components/sections/AudienceIntelligence'
+import HomeAudienceMapSection from '@components/sections/AudienceIntelligence/HomeAudienceMapSection'
 import { FlowButton } from '@components/ui/FlowButton'
 import { useSEOData } from '@hooks/useSEOData'
 
@@ -242,7 +242,7 @@ function Home() {
       <Services />
 
       {/* 04. Global Audience Intelligence */}
-      <AudienceIntelligence />
+      <HomeAudienceMapSection darkMode />
 
       {/* 05. Client Trust (One Client Scroller Only, Above Testimonials) */}
       <OurClients />
