@@ -413,7 +413,13 @@ export const sendBlogPublishedNotification = async (blog, recipients) => {
 // Send Chatbot lead notification to Admin
 export const sendChatLeadNotification = async (session) => {
   const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER
-  const adminChatUrl = `${process.env.CLIENT_URL || 'http://localhost:3001'}/admin/chat`
+  const baseUrl = (
+    process.env.SITE_URL ||
+    (process.env.CLIENT_URL && !process.env.CLIENT_URL.includes('localhost')
+      ? process.env.CLIENT_URL
+      : 'https://tarajglobal.com')
+  ).replace(/\/+$/, '')
+  const adminChatUrl = `${baseUrl}/admin/chat`
 
   const html = `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
