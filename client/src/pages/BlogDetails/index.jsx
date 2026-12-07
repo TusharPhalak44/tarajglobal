@@ -67,7 +67,11 @@ function BlogDetails() {
       const response = await publicAPI.getBlogBySlug(slug, isPreview ? { preview: 'true' } : undefined)
       const currentBlog = response?.data?.data
       if (currentBlog) {
-        currentBlog.author_name = formatAuthorName(currentBlog.author_name || currentBlog.author)
+        currentBlog.author_name = formatAuthorName(
+          (currentBlog.author && !String(currentBlog.author).includes('@'))
+            ? currentBlog.author
+            : (currentBlog.author_name || currentBlog.author)
+        )
       }
       setBlog(currentBlog)
 

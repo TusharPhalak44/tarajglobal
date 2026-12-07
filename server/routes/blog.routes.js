@@ -21,12 +21,12 @@ router.get('/', async (req, res) => {
         b.*,
         c.name as category_name,
         CASE
-          WHEN u.name IS NOT NULL AND u.name != '' AND u.name NOT LIKE '%@%' THEN u.name
-          WHEN a.name IS NOT NULL AND a.name != '' AND a.name NOT LIKE '%@%' THEN a.name
           WHEN b.author IS NOT NULL AND b.author != '' AND b.author NOT LIKE '%@%' THEN b.author
-          ELSE COALESCE(u.name, a.name, b.author)
+          WHEN a.name IS NOT NULL AND a.name != '' AND a.name NOT LIKE '%@%' THEN a.name
+          WHEN u.name IS NOT NULL AND u.name != '' AND u.name NOT LIKE '%@%' THEN u.name
+          ELSE COALESCE(NULLIF(b.author, ''), NULLIF(a.name, ''), u.name)
         END as author_name,
-        COALESCE(u.avatar, a.profile_photo) as author_photo,
+        COALESCE(NULLIF(a.profile_photo, ''), u.avatar) as author_photo,
         COALESCE(u.bio, a.bio) as author_bio,
         COALESCE(u.linkedin_url, a.linkedin_url) as author_linkedin,
         COALESCE(u.linkedin_url, a.linkedin_url) as author_linkedin_url,
@@ -104,13 +104,13 @@ router.get('/:slug', optionalAuthenticate, async (req, res) => {
         c.name as category_name,
         c.slug as category_slug,
         CASE
-          WHEN u.name IS NOT NULL AND u.name != '' AND u.name NOT LIKE '%@%' THEN u.name
-          WHEN a.name IS NOT NULL AND a.name != '' AND a.name NOT LIKE '%@%' THEN a.name
           WHEN b.author IS NOT NULL AND b.author != '' AND b.author NOT LIKE '%@%' THEN b.author
-          ELSE COALESCE(u.name, a.name, b.author)
+          WHEN a.name IS NOT NULL AND a.name != '' AND a.name NOT LIKE '%@%' THEN a.name
+          WHEN u.name IS NOT NULL AND u.name != '' AND u.name NOT LIKE '%@%' THEN u.name
+          ELSE COALESCE(NULLIF(b.author, ''), NULLIF(a.name, ''), u.name)
         END as author_name,
         COALESCE(a.slug, '') as author_slug,
-        COALESCE(u.avatar, a.profile_photo) as author_photo,
+        COALESCE(NULLIF(a.profile_photo, ''), u.avatar) as author_photo,
         COALESCE(a.designation, u.department, 'Author & Contributor') as author_designation,
         COALESCE(u.bio, a.bio) as author_bio,
         COALESCE(u.linkedin_url, a.linkedin_url) as author_linkedin,

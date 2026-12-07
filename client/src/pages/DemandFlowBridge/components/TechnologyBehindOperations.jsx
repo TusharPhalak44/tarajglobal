@@ -48,12 +48,12 @@ const TechnologyBehindOperations = () => {
       </div>
 
       <div className="relative max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* ═══════════════════════════════════════════════════════════════
             TOP HEADER: PRODUCT VIEWS
            ═══════════════════════════════════════════════════════════════ */}
         <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
-          
+
           {/* Pre-header Badge: PRODUCT VIEWS */}
           {/* <motion.div
             initial={prefersReducedMotion ? {} : { opacity: 0, y: 12 }}
@@ -64,10 +64,10 @@ const TechnologyBehindOperations = () => {
           >
             PRODUCT VIEWS
           </motion.div> */}
-          <span className="text-sm font-semibold tracking-[0.2em] text-primary uppercase">PRODUCT VIEWS</span>
+          {/* <span className="text-sm font-semibold tracking-[0.2em] text-primary uppercase">PRODUCT VIEWS</span> */}
 
           {/* Main Title (<h2> - 36px) */}
-          <motion.h2
+          {/* <motion.h2
             initial={prefersReducedMotion ? {} : { opacity: 0, y: 16 }}
             whileInView={prefersReducedMotion ? {} : { opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -78,10 +78,10 @@ const TechnologyBehindOperations = () => {
             <span className="highlight">
               in Action
             </span>
-          </motion.h2>
+          </motion.h2> */}
 
           {/* Subtext (<p> - 16px) */}
-          <motion.p
+          {/* <motion.p
             initial={prefersReducedMotion ? {} : { opacity: 0, y: 14 }}
             whileInView={prefersReducedMotion ? {} : { opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -89,19 +89,19 @@ const TechnologyBehindOperations = () => {
             className="text-[16px] text-text-secondary leading-relaxed max-w-2xl mx-auto font-normal"
           >
             Explore the modules your team will use every day. Click a tab to switch views or expand for full resolution.
-          </motion.p>
+          </motion.p> */}
         </div>
 
         {/* ═══════════════════════════════════════════════════════════════
             WHO USES DEMANDFLOW BRIDGE (BUILT FOR B2B TEAMS)
            ═══════════════════════════════════════════════════════════════ */}
         <div className="relative max-w-6xl mx-auto">
-          
+
           {/* Sub-Header */}
           <div className="text-center mb-12 sm:mb-16">
-          
+
             <span className="text-sm font-semibold tracking-[0.2em] text-primary uppercase">BUILT FOR B2B TEAMS</span>
-            
+
 
             {/* Main Title (<h2> - 36px) */}
             <motion.h2
@@ -119,20 +119,20 @@ const TechnologyBehindOperations = () => {
 
             {/* Caption (<p> - 14px) */}
             <motion.p
-            initial={prefersReducedMotion ? {} : { opacity: 0, y: 14 }}
-            whileInView={prefersReducedMotion ? {} : { opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.18 }}
-            className="text-[16px] text-text-secondary leading-relaxed max-w-2xl mx-auto font-normal"
-          >
-             Match assets and message variables to each persona’s role and intent, with A/B testing across angles and offers.
+              initial={prefersReducedMotion ? {} : { opacity: 0, y: 14 }}
+              whileInView={prefersReducedMotion ? {} : { opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.18 }}
+              className="text-[16px] text-text-secondary leading-relaxed max-w-2xl mx-auto font-normal"
+            >
+              Match assets and message variables to each persona’s role and intent, with A/B testing across angles and offers.
 
-          </motion.p>
+            </motion.p>
           </div>
 
           {/* Cards Wrapper with Kept Horizontal Orange Accent Band */}
           <div className="relative py-8 sm:py-12">
-            
+
             {/* The Kept Horizontal Orange Accent Band behind the cards */}
             <div
               className="hidden md:block absolute top-1/2 -translate-y-1/2 left-[-6%] right-[-6%] h-28 lg:h-36 pointer-events-none z-0 rounded-2xl"
@@ -159,9 +159,9 @@ const TechnologyBehindOperations = () => {
                     prefersReducedMotion
                       ? {}
                       : {
-                          y: -8,
-                          transition: { duration: 0.25, ease: 'easeOut' },
-                        }
+                        y: -8,
+                        transition: { duration: 0.25, ease: 'easeOut' },
+                      }
                   }
                   className="relative flex flex-col items-center justify-center text-center p-8 sm:p-10 rounded-xl bg-white text-slate-900 shadow-2xl transition-all duration-300 hover:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] border border-slate-100 min-h-[220px]"
                 >

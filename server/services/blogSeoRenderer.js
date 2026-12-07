@@ -187,11 +187,12 @@ export const fetchBlogWithSeo = async (slug, isPreview = false) => {
       c.name AS category_name,
       c.slug AS category_slug,
       CASE
-        WHEN u.name IS NOT NULL AND u.name != '' AND u.name NOT LIKE '%@%' THEN u.name
+        WHEN b.author IS NOT NULL AND b.author != '' AND b.author NOT LIKE '%@%' THEN b.author
         WHEN a.name IS NOT NULL AND a.name != '' AND a.name NOT LIKE '%@%' THEN a.name
-        ELSE COALESCE(u.name, a.name, 'Taraj Global')
+        WHEN u.name IS NOT NULL AND u.name != '' AND u.name NOT LIKE '%@%' THEN u.name
+        ELSE COALESCE(NULLIF(b.author, ''), NULLIF(a.name, ''), u.name, 'Taraj Global')
       END AS author_name,
-      COALESCE(u.avatar, a.profile_photo) AS author_photo,
+      COALESCE(NULLIF(a.profile_photo, ''), u.avatar) AS author_photo,
       COALESCE(a.designation, u.department, 'Author & Contributor') AS author_designation
     FROM blogs b
     LEFT JOIN seo_metadata s ON s.entity_type = 'blog' AND (s.entity_id = CAST(b.id AS CHAR) OR s.entity_id = b.slug COLLATE utf8mb4_unicode_ci)

@@ -9,6 +9,7 @@ import {
   CreditCard,
   Cog,
   BarChart3,
+  Cpu,
   Layers,
   ChevronRight,
   Maximize2,
@@ -297,7 +298,7 @@ const WhatIsPlatform = () => {
             <button
               type="button"
               onClick={handleToggleExpand}
-              className={`group relative rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isExpanded
+              className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isExpanded
                 ? 'bg-gradient-to-br from-white/95 via-[#F1F6FD]/90 to-[#E4EFFF]/85 backdrop-blur-xl border border-white/40 shadow-[0_0_45px_rgba(0,166,255,0.35),0_20px_40px_rgba(0,0,0,0.4)] scale-100'
                 : 'bg-gradient-to-br from-white/95 via-[#F1F6FD]/90 to-[#E4EFFF]/85 backdrop-blur-xl border border-white/40 shadow-[0_0_30px_rgba(0,166,255,0.25),0_15px_30px_rgba(0,0,0,0.35)] hover:shadow-[0_0_55px_rgba(0,166,255,0.5)] hover:scale-105'
                 }`}
@@ -308,26 +309,76 @@ const WhatIsPlatform = () => {
               aria-expanded={isExpanded}
               aria-label={`${isExpanded ? 'Collapse' : 'Deploy'} Platform Modules`}
             >
+              {/* Dynamic Microchip Background (contained inside center hub only) */}
+              <div
+                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden rounded-2xl sm:rounded-3xl"
+                aria-hidden="true"
+              >
+                {/* Soft Dynamic Core Aura */}
+                <motion.div
+                  initial={{ opacity: 0.35, scale: 0.95 }}
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 0.35, scale: 1 }
+                      : {
+                          scale: [0.92, 1.14, 0.92],
+                          opacity: [0.28, 0.55, 0.28],
+                        }
+                  }
+                  transition={{
+                    duration: 4.5,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="absolute w-28 h-28 rounded-full bg-primary/20 blur-xl will-change-transform"
+                />
+
+                {/* Crisp Microchip Watermark */}
+                <motion.div
+                  initial={{ opacity: 0.26, scale: 1 }}
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 0.26, scale: 1 }
+                      : {
+                          scale: [0.97, 1.04, 0.97],
+                          opacity: [0.22, 0.36, 0.22],
+                        }
+                  }
+                  transition={{
+                    duration: 4.5,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="relative flex items-center justify-center text-primary transition-colors duration-300 group-hover:text-[#008EDC] will-change-transform"
+                >
+                  <Cpu className="w-32 h-32 sm:w-36 sm:h-36" strokeWidth={1.4} />
+                </motion.div>
+              </div>
+
               {/* Top Cyan Accent Strip */}
-              <div className="absolute top-0 left-0 right-0 h-[3px] rounded-t-2xl bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_12px_var(--primary)]" />
+              <div className="absolute top-0 left-0 right-0 z-10 h-[3px] rounded-t-2xl bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_12px_var(--primary)]" />
 
               {/* Eyebrow: Normal Text without borders */}
-              <div className="relative mb-2 flex items-center gap-1.5 text-[9.5px] font-sans font-bold tracking-wider text-primary uppercase">
+              <div className="relative z-10 mb-2 flex items-center gap-1.5 text-[9.5px] font-sans font-bold tracking-wider text-primary uppercase">
                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
                 <span>ONE PLATFORM</span>
               </div>
 
-              {/* Platform Title */}
-              <h3 className="relative text-sm sm:text-base font-heading font-extrabold text-slate-900 tracking-tight leading-tight mb-0.5">
-                DemandFlow Bridge
-              </h3>
+              {/* Platform Logo */}
+              <div className="relative z-10 mb-1.5 flex items-center justify-center w-full">
+                <img
+                  src="/demandflowbridge.webp"
+                  alt="DemandFlow Bridge"
+                  className="w-full max-w-[175px] sm:max-w-[190px] h-auto object-contain select-none"
+                />
+              </div>
 
-              <span className="text-[10px] font-sans text-slate-600 font-semibold mb-2.5">
+              <span className="relative z-10 text-[10px] font-sans text-slate-600 font-semibold mb-2.5">
                 Unified Architecture Hub
               </span>
 
               {/* Interactive State Button Pill */}
-              <div className="relative px-3.5 py-1 rounded-full bg-gradient-to-r from-primary to-[#008EDC] text-white flex items-center gap-1.5 text-[10px] font-sans font-bold transition-all shadow-[0_0_15px_rgba(0,166,255,0.4)] group-hover:shadow-[0_0_20px_rgba(0,166,255,0.6)]">
+              <div className="relative z-10 px-3.5 py-1 rounded-full bg-gradient-to-r from-primary to-[#008EDC] text-white flex items-center gap-1.5 text-[10px] font-sans font-bold transition-all shadow-[0_0_15px_rgba(0,166,255,0.4)] group-hover:shadow-[0_0_20px_rgba(0,166,255,0.6)]">
                 <span>{isExpanded ? '8 Active Modules' : 'Click to Deploy Modules'}</span>
                 <ChevronRight
                   className={`w-3 h-3 transition-transform duration-300 ${isExpanded ? 'rotate-90' : 'group-hover:translate-x-0.5'

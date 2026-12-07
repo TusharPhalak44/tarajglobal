@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import PremiumNavbar from '@components/layout/PremiumNavbar'
 import Footer from '@components/layout/Footer'
 import Breadcrumb from '@components/layout/Breadcrumb'
-// import ChatBot from '@components/chatbot/ChatBot' // Temporarily disabled
+import ChatBot from '@components/chatbot/ChatBot'
 import { ScrollProgress } from '@components/animations'
 import { NextFix, RecoveryTracker } from '@components/recovery/Recovery'
 
@@ -32,8 +32,7 @@ function MainLayout() {
         {showNextFix && <NextFix />}
       </main>
       <Footer />
-      {/* ChatBot temporarily disabled */}
-      {/* <ChatBot /> */}
+      <ChatBot />
     </div>
   )
 }

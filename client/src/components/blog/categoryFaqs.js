@@ -1,8 +1,8 @@
 // Category-wise FAQs and metadata for TaRaj Global B2B Blog
 // Author Mapping:
 // 1. Thought Leadership Insights -> Hanmant Dhotre (Founder & CEO / Admin)
-// 2. Sales & Marketing Insights   -> Tushar Phalak (Director of Growth & Marketing / Author)
-// 3. B2B Tech & AI-Enabled Insights -> Wasim Attar (B2B Tech & AI Strategist / Author)
+// 2. Sales & Marketing Insights   -> Wasim Attar & Abhishek Rikibe (Authors)
+// 3. B2B Tech & AI-Enabled Insights -> Tushar Phalak (Author)
 
 import { formatAuthorName } from '@utils/formatAuthor'
 
@@ -30,10 +30,10 @@ export const CATEGORIES_DATA = [
     key: 'sales-marketing',
     name: 'Sales & Marketing Insights',
     shortName: 'Sales & Marketing',
-    author: 'Tushar Phalak',
-    authorBadge: 'Author',
-    authorRole: 'Director of Growth & Marketing (Author)',
-    subtitle: 'Field-tested pipeline & ABM playbooks by Tushar Phalak',
+    author: 'Wasim Attar & Abhishek Rikibe',
+    authorBadge: 'Authors',
+    authorRole: 'Growth, Sales & Marketing (Authors)',
+    subtitle: 'Field-tested pipeline & ABM playbooks by Wasim Attar & Abhishek Rikibe',
     accentColor: '#10B981',
     accentBorder: 'border-emerald-500',
     accentGlow: 'shadow-emerald-500/20',
@@ -43,10 +43,10 @@ export const CATEGORIES_DATA = [
     key: 'tech-ai',
     name: 'B2B Tech & AI-Enabled Insights',
     shortName: 'B2B Tech & AI',
-    author: 'Wasim Attar',
+    author: 'Tushar Phalak',
     authorBadge: 'Author',
     authorRole: 'B2B Tech & AI Strategist (Author)',
-    subtitle: 'CRM, data engineering & AI architecture by Wasim Attar',
+    subtitle: 'CRM, data engineering & AI architecture by Tushar Phalak',
     accentColor: '#FF6D00',
     accentBorder: 'border-[#FF6D00]',
     accentGlow: 'shadow-[#FF6D00]/20',
@@ -57,8 +57,8 @@ export const CATEGORIES_DATA = [
 /**
  * Checks whether a blog post belongs to a given category track based strictly on author mapping:
  * - 'thought-leadership' -> Hanmant Dhotre (Admin) ONLY
- * - 'sales-marketing'   -> Tushar Phalak (Author) ONLY
- * - 'tech-ai'           -> Wasim Attar (Author) ONLY
+ * - 'sales-marketing'   -> Wasim Attar & Abhishek Rikibe (Authors) ONLY
+ * - 'tech-ai'           -> Tushar Phalak (Author) ONLY
  */
 export const matchesCategoryAuthor = (blog, categoryKey) => {
   if (!blog || !categoryKey) return true
@@ -73,32 +73,36 @@ export const matchesCategoryAuthor = (blog, categoryKey) => {
   const combinedAuthorText = `${authorFormatted} ${rawAuthor} ${rawAuthorName} ${rawEmail} ${rawSlug} ${createdByName}`
   const catText = String(blog.category_name || blog.category || '').toLowerCase().trim()
 
+  const isTushar =
+    combinedAuthorText.includes('tushar') ||
+    combinedAuthorText.includes('tuahar') ||
+    combinedAuthorText.includes('phalak')
+  const isWasimOrAbhishek =
+    combinedAuthorText.includes('wasim') ||
+    combinedAuthorText.includes('attar') ||
+    combinedAuthorText.includes('atarwasim') ||
+    combinedAuthorText.includes('abhishek') ||
+    combinedAuthorText.includes('rikibe')
+  const isHanmant =
+    combinedAuthorText.includes('hanmant') ||
+    combinedAuthorText.includes('dhotre') ||
+    combinedAuthorText.includes('founder') ||
+    combinedAuthorText.includes('ceo') ||
+    (!isTushar && !isWasimOrAbhishek && /\badmin\b/.test(combinedAuthorText))
+
   if (categoryKey === 'thought-leadership') {
-    // Exclude other authors strictly
-    if (
-      combinedAuthorText.includes('tushar') ||
-      combinedAuthorText.includes('phalak') ||
-      combinedAuthorText.includes('wasim') ||
-      combinedAuthorText.includes('attar') ||
-      combinedAuthorText.includes('atarwasim')
-    ) {
+    if (isTushar || isWasimOrAbhishek) {
       return false
     }
 
-    // Match Hanmant Dhotre or Admin
     if (
-      combinedAuthorText.includes('hanmant') ||
-      combinedAuthorText.includes('dhotre') ||
-      combinedAuthorText.includes('admin') ||
-      combinedAuthorText.includes('founder') ||
-      combinedAuthorText.includes('ceo') ||
+      isHanmant ||
       catText.includes('thought') ||
       catText.includes('leadership')
     ) {
       return true
     }
 
-    // Fallback: Default unassigned/general posts from Admin belong to Hanmant Dhotre
     if (!rawAuthor && !rawAuthorName && !catText.includes('sales') && !catText.includes('marketing') && !catText.includes('tech') && !catText.includes('ai')) {
       return true
     }
@@ -107,32 +111,15 @@ export const matchesCategoryAuthor = (blog, categoryKey) => {
   }
 
   if (categoryKey === 'sales-marketing') {
-    // Exclude Hanmant/Admin and Wasim strictly
-    if (
-      combinedAuthorText.includes('wasim') ||
-      combinedAuthorText.includes('attar') ||
-      combinedAuthorText.includes('atarwasim') ||
-      combinedAuthorText.includes('hanmant') ||
-      combinedAuthorText.includes('dhotre') ||
-      combinedAuthorText.includes('admin')
-    ) {
+    if (isTushar || isHanmant) {
       return false
     }
 
-    // Strictly match Tushar Phalak
-    if (
-      combinedAuthorText.includes('tushar') ||
-      combinedAuthorText.includes('phalak')
-    ) {
+    if (isWasimOrAbhishek) {
       return true
     }
 
-    // Fallback: Sales & Marketing category without conflicting author
-    if (
-      (catText.includes('sales') || catText.includes('marketing')) &&
-      !combinedAuthorText.includes('admin') &&
-      !combinedAuthorText.includes('hanmant')
-    ) {
+    if (catText.includes('sales') || catText.includes('marketing')) {
       return true
     }
 
@@ -140,32 +127,15 @@ export const matchesCategoryAuthor = (blog, categoryKey) => {
   }
 
   if (categoryKey === 'tech-ai') {
-    // Exclude Hanmant/Admin and Tushar strictly
-    if (
-      combinedAuthorText.includes('tushar') ||
-      combinedAuthorText.includes('phalak') ||
-      combinedAuthorText.includes('hanmant') ||
-      combinedAuthorText.includes('dhotre') ||
-      combinedAuthorText.includes('admin')
-    ) {
+    if (isWasimOrAbhishek || isHanmant) {
       return false
     }
 
-    // Strictly match Wasim Attar
-    if (
-      combinedAuthorText.includes('wasim') ||
-      combinedAuthorText.includes('attar') ||
-      combinedAuthorText.includes('atarwasim')
-    ) {
+    if (isTushar) {
       return true
     }
 
-    // Fallback: Tech & AI category without conflicting author
-    if (
-      (catText.includes('tech') || catText.includes('ai') || catText.includes('crm') || catText.includes('data')) &&
-      !combinedAuthorText.includes('admin') &&
-      !combinedAuthorText.includes('hanmant')
-    ) {
+    if (catText.includes('tech') || catText.includes('ai') || catText.includes('crm') || catText.includes('data')) {
       return true
     }
 
@@ -229,7 +199,7 @@ export const CATEGORY_FAQS = {
     eyebrow: 'SOMETHING ON YOUR MIND?',
     title: 'FREQUENTLY ASKED',
     highlightTitle: 'QUESTIONS',
-    subtext: 'B2B sales and marketing playbooks authored by Tushar Phalak, Director of Growth & Marketing.',
+    subtext: 'B2B sales and marketing playbooks authored by Wasim Attar and Abhishek Rikibe.',
     faqs: [
       {
         id: 'faq-sm-1',
@@ -253,7 +223,7 @@ export const CATEGORY_FAQS = {
         id: 'faq-sm-4',
         num: '04',
         question: 'Who writes the sales and marketing articles?',
-        answer: 'Our Director of Growth and Marketing, Tushar Phalak, writes them based on the campaigns and qualification workflows our teams run every day.'
+        answer: 'Wasim Attar and Abhishek Rikibe write them based on the campaigns and qualification workflows our teams run every day.'
       },
       {
         id: 'faq-sm-5',
@@ -276,13 +246,13 @@ export const CATEGORY_FAQS = {
     eyebrow: 'SOMETHING ON YOUR MIND?',
     title: 'FREQUENTLY ASKED',
     highlightTitle: 'QUESTIONS',
-    subtext: 'Deep dives into CRM architecture, data engineering, and AI automation authored by Wasim Attar.',
+    subtext: 'Deep dives into CRM architecture, data engineering, and AI automation authored by Tushar Phalak.',
     faqs: [
       {
         id: 'faq-ta-1',
         num: '01',
         question: 'What topics do the B2B tech and AI insights cover?',
-        answer: 'They cover CRM architecture, data enrichment and verification, intent data, automation, and AI-assisted targeting and scoring, authored by Wasim Attar.'
+        answer: 'They cover CRM architecture, data enrichment and verification, intent data, automation, and AI-assisted targeting and scoring, authored by Tushar Phalak.'
       },
       {
         id: 'faq-ta-2',
