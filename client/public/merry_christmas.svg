@@ -1,0 +1,281 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="100%" height="100%" style="background: transparent;" role="img" aria-label="Realistic 3D Merry Christmas with pine garland, pinecones, ornaments, and hanging ropes">
+  <defs>
+    
+    <linearGradient id="candyCaneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="10%" stop-color="#FFFFFF" />
+      <stop offset="11%" stop-color="#D90429" />
+      <stop offset="22%" stop-color="#B0001E" />
+      <stop offset="23%" stop-color="#FFF5F5" />
+      <stop offset="32%" stop-color="#FFFFFF" />
+      <stop offset="33%" stop-color="#E60023" />
+      <stop offset="44%" stop-color="#9E001A" />
+      <stop offset="45%" stop-color="#FFFFFF" />
+      <stop offset="54%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#D90429" />
+      <stop offset="66%" stop-color="#B0001E" />
+      <stop offset="67%" stop-color="#FFF5F5" />
+      <stop offset="76%" stop-color="#FFFFFF" />
+      <stop offset="77%" stop-color="#E60023" />
+      <stop offset="88%" stop-color="#9E001A" />
+      <stop offset="89%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+
+    
+    <linearGradient id="extrusion3D" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#690010" />
+      <stop offset="50%" stop-color="#3B0008" />
+      <stop offset="100%" stop-color="#1C0004" />
+    </linearGradient>
+
+    
+    <linearGradient id="glossHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.75" />
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.15" />
+      <stop offset="65%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.35" />
+    </linearGradient>
+
+    
+    <linearGradient id="juteRopeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5C3A1D" />
+      <stop offset="28%" stop-color="#B5834C" />
+      <stop offset="52%" stop-color="#E6BE8A" />
+      <stop offset="78%" stop-color="#8C5B2E" />
+      <stop offset="100%" stop-color="#4A2D14" />
+    </linearGradient>
+
+    
+    <linearGradient id="pineDeep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#174A21" />
+      <stop offset="100%" stop-color="#08210D" />
+    </linearGradient>
+    <linearGradient id="pineMid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E7D32" />
+      <stop offset="100%" stop-color="#123B19" />
+    </linearGradient>
+    <linearGradient id="pineTip" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#55A64E" />
+      <stop offset="100%" stop-color="#225E28" />
+    </linearGradient>
+
+    
+    <radialGradient id="ornamentRed" cx="32%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#FFD6DC" />
+      <stop offset="18%" stop-color="#FF2A44" />
+      <stop offset="65%" stop-color="#A80018" />
+      <stop offset="100%" stop-color="#420009" />
+    </radialGradient>
+    <radialGradient id="ornamentGold" cx="32%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#FFFBE0" />
+      <stop offset="22%" stop-color="#F7C548" />
+      <stop offset="68%" stop-color="#B87D14" />
+      <stop offset="100%" stop-color="#4F3202" />
+    </radialGradient>
+
+    
+    <filter id="fairyGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="blur1" />
+      <feGaussianBlur stdDeviation="2" result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur1" />
+        <feMergeNode in="blur2" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <filter id="realisticShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.7" />
+    </filter>
+
+    
+    <g id="pineSpray">
+      
+      <path d="M0,0 C-28,-32 -56,-22 -68,6 C-42,2 -22,8 0,14 Z" fill="url(#pineDeep)" />
+      <path d="M0,0 C28,-32 56,-22 68,6 C42,2 22,8 0,14 Z" fill="url(#pineDeep)" />
+      <path d="M0,4 C-38,-8 -64,8 -72,32 C-45,22 -22,20 0,18 Z" fill="url(#pineDeep)" />
+      <path d="M0,4 C38,-8 64,8 72,32 C45,22 22,20 0,18 Z" fill="url(#pineDeep)" />
+      
+      <path d="M0,-2 C-20,-42 -44,-36 -50,-10 C-30,-8 -14,0 0,8 Z" fill="url(#pineMid)" />
+      <path d="M0,-2 C20,-42 44,-36 50,-10 C30,-8 14,0 0,8 Z" fill="url(#pineMid)" />
+      
+      <path d="M0,-4 C-8,-45 8,-45 0,10 Z" fill="url(#pineTip)" />
+      <path d="M-4,-2 C-24,-34 -34,-26 -36,-10 C-22,-8 -10,0 -4,6 Z" fill="url(#pineTip)" opacity="0.85" />
+      <path d="M4,-2 C24,-34 34,-26 36,-10 C22,-8 10,0 4,6 Z" fill="url(#pineTip)" opacity="0.85" />
+    </g>
+
+    
+    <g id="pinecone">
+      <ellipse cx="0" cy="0" rx="13" ry="18" fill="#3B2314" />
+      <path d="M-9,-10 Q0,-4 9,-10 Q5,-16 0,-18 Q-5,-16 -9,-10 Z" fill="#6E4730" />
+      <path d="M-12,-3 Q0,4 12,-3 Q8,-10 0,-11 Q-8,-10 -12,-3 Z" fill="#82563C" />
+      <path d="M-12,5 Q0,12 12,5 Q8,-2 0,-3 Q-8,-2 -12,5 Z" fill="#6E4730" />
+      <path d="M-8,12 Q0,18 8,12 Q5,7 0,6 Q-5,7 -8,12 Z" fill="#A67B5B" />
+      
+      <path d="M-7,-12 Q0,-8 7,-12" fill="none" stroke="#EFEBE9" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+    </g>
+
+    
+    <g id="baubleRedItem">
+      <line x1="0" y1="-16" x2="0" y2="-9" stroke="#D4AF37" stroke-width="1.5" />
+      <rect x="-3" y="-11" width="6" height="4" rx="1" fill="#D4AF37" />
+      <circle cx="0" cy="2" r="12" fill="url(#ornamentRed)" />
+      <ellipse cx="-4" cy="-2" rx="3" ry="1.8" transform="rotate(-30 -4 -2)" fill="#FFFFFF" opacity="0.65" />
+    </g>
+    <g id="baubleGoldItem">
+      <line x1="0" y1="-16" x2="0" y2="-9" stroke="#D4AF37" stroke-width="1.5" />
+      <rect x="-3" y="-11" width="6" height="4" rx="1" fill="#D4AF37" />
+      <circle cx="0" cy="2" r="11.5" fill="url(#ornamentGold)" />
+      <ellipse cx="-4" cy="-2" rx="3" ry="1.8" transform="rotate(-30 -4 -2)" fill="#FFFFFF" opacity="0.7" />
+    </g>
+  </defs>
+
+  
+  <g id="hanging-ropes" filter="url(#realisticShadow)">
+    
+    <line x1="340" y1="0" x2="340" y2="135" stroke="url(#juteRopeGrad)" stroke-width="13" stroke-linecap="round" />
+    <line x1="340" y1="0" x2="340" y2="135" stroke="#3D220C" stroke-width="13" stroke-dasharray="4 10" opacity="0.45" />
+    
+    <line x1="860" y1="0" x2="860" y2="155" stroke="url(#juteRopeGrad)" stroke-width="13" stroke-linecap="round" />
+    <line x1="860" y1="0" x2="860" y2="155" stroke="#3D220C" stroke-width="13" stroke-dasharray="4 10" opacity="0.45" />
+
+    
+    <path d="M342,115 Q365,105 375,95" fill="none" stroke="url(#juteRopeGrad)" stroke-width="7" stroke-linecap="round" />
+    <ellipse cx="340" cy="118" rx="16" ry="10" transform="rotate(-12 340 118)" fill="url(#juteRopeGrad)" stroke="#3D220C" stroke-width="2" />
+    <ellipse cx="340" cy="131" rx="15" ry="10" transform="rotate(10 340 131)" fill="url(#juteRopeGrad)" stroke="#3D220C" stroke-width="2" />
+
+    
+    <path d="M858,135 Q835,122 824,112" fill="none" stroke="url(#juteRopeGrad)" stroke-width="7" stroke-linecap="round" />
+    <ellipse cx="860" cy="138" rx="16" ry="10" transform="rotate(12 860 138)" fill="url(#juteRopeGrad)" stroke="#3D220C" stroke-width="2" />
+    <ellipse cx="860" cy="151" rx="15" ry="10" transform="rotate(-10 860 151)" fill="url(#juteRopeGrad)" stroke="#3D220C" stroke-width="2" />
+  </g>
+
+  
+  <g id="pine-garland-backdrop" filter="url(#realisticShadow)">
+    
+    <use href="#pineSpray" transform="translate(320, 175) rotate(-32) scale(1.2)" />
+    <use href="#pineSpray" transform="translate(410, 155) rotate(-14) scale(1.35)" />
+    <use href="#pineSpray" transform="translate(515, 160) rotate(6) scale(1.3)" />
+    <use href="#pineSpray" transform="translate(625, 158) rotate(-8) scale(1.35)" />
+    <use href="#pineSpray" transform="translate(735, 165) rotate(12) scale(1.3)" />
+    <use href="#pineSpray" transform="translate(855, 180) rotate(28) scale(1.25)" />
+
+    
+    <use href="#pineSpray" transform="translate(175, 325) rotate(-42) scale(1.3)" />
+    <use href="#pineSpray" transform="translate(275, 295) rotate(-18) scale(1.45)" />
+    <use href="#pineSpray" transform="translate(390, 290) rotate(-6) scale(1.45)" />
+    <use href="#pineSpray" transform="translate(505, 295) rotate(8) scale(1.4)" />
+    <use href="#pineSpray" transform="translate(620, 288) rotate(-5) scale(1.5)" />
+    <use href="#pineSpray" transform="translate(740, 292) rotate(7) scale(1.45)" />
+    <use href="#pineSpray" transform="translate(865, 298) rotate(16) scale(1.45)" />
+    <use href="#pineSpray" transform="translate(995, 330) rotate(38) scale(1.35)" />
+
+    
+    <use href="#pineSpray" transform="translate(240, 415) rotate(155) scale(1.2)" />
+    <use href="#pineSpray" transform="translate(380, 425) rotate(172) scale(1.3)" />
+    <use href="#pineSpray" transform="translate(530, 428) rotate(182) scale(1.35)" />
+    <use href="#pineSpray" transform="translate(680, 425) rotate(175) scale(1.35)" />
+    <use href="#pineSpray" transform="translate(830, 422) rotate(188) scale(1.3)" />
+    <use href="#pineSpray" transform="translate(955, 410) rotate(205) scale(1.2)" />
+  </g>
+
+  
+  <g id="typography-3d" filter="url(#realisticShadow)" font-family="&#39;Georgia&#39;, &#39;Palatino Linotype&#39;, &#39;Book Antiqua&#39;, serif" font-weight="bold" font-style="italic" text-anchor="middle">
+    
+    <g fill="url(#extrusion3D)" stroke="#1F0004" stroke-width="5" stroke-linejoin="round">
+      <text x="595" y="256" font-size="146" letter-spacing="2">Merry</text>
+      <text x="595" y="251" font-size="146" letter-spacing="2">Merry</text>
+      <text x="595" y="246" font-size="146" letter-spacing="2">Merry</text>
+      <text x="595" y="241" font-size="146" letter-spacing="2">Merry</text>
+
+      <text x="600" y="408" font-size="148" letter-spacing="1">Christmas</text>
+      <text x="600" y="403" font-size="148" letter-spacing="1">Christmas</text>
+      <text x="600" y="398" font-size="148" letter-spacing="1">Christmas</text>
+      <text x="600" y="393" font-size="148" letter-spacing="1">Christmas</text>
+    </g>
+
+    
+    <g fill="none" stroke="#FFF8F8" stroke-width="5" stroke-linejoin="round">
+      <text x="595" y="236" font-size="146" letter-spacing="2">Merry</text>
+      <text x="600" y="388" font-size="148" letter-spacing="1">Christmas</text>
+    </g>
+
+    
+    <g fill="url(#candyCaneGrad)" stroke="#990018" stroke-width="1.5" stroke-linejoin="round">
+      <text x="595" y="236" font-size="146" letter-spacing="2">Merry</text>
+      <text x="600" y="388" font-size="148" letter-spacing="1">Christmas</text>
+    </g>
+
+    
+    <g fill="url(#glossHighlight)" pointer-events="none">
+      <text x="595" y="236" font-size="146" letter-spacing="2">Merry</text>
+      <text x="600" y="388" font-size="148" letter-spacing="1">Christmas</text>
+    </g>
+  </g>
+
+  
+  <g id="foreground-decorations">
+    
+    <use href="#pineSpray" transform="translate(305, 275) rotate(-15) scale(0.75)" />
+    <use href="#pineSpray" transform="translate(565, 278) rotate(10) scale(0.7)" />
+    <use href="#pineSpray" transform="translate(835, 275) rotate(22) scale(0.75)" />
+
+    
+    <path d="M 275 185 Q 430 135 595 165 T 895 190" fill="none" stroke="#E0A952" stroke-width="1.5" opacity="0.85" />
+    <path d="M 155 335 Q 380 265 600 295 T 1035 335" fill="none" stroke="#E0A952" stroke-width="1.5" opacity="0.85" />
+    <path d="M 205 405 Q 600 435 985 400" fill="none" stroke="#E0A952" stroke-width="1.5" opacity="0.8" />
+
+    
+    <g filter="url(#fairyGlow)">
+      <circle cx="325" cy="172" r="4" fill="#FFF6CC" />
+      <circle cx="485" cy="148" r="4.5" fill="#FFE885" />
+      <circle cx="655" cy="162" r="4" fill="#FFF6CC" />
+      <circle cx="815" cy="178" r="4.5" fill="#FFE885" />
+
+      <circle cx="215" cy="315" r="4" fill="#FFE885" />
+      <circle cx="375" cy="278" r="4.5" fill="#FFF6CC" />
+      <circle cx="535" cy="288" r="4" fill="#FFE885" />
+      <circle cx="715" cy="285" r="4.5" fill="#FFF6CC" />
+      <circle cx="895" cy="305" r="4" fill="#FFE885" />
+
+      <circle cx="315" cy="414" r="4" fill="#FFF6CC" />
+      <circle cx="515" cy="422" r="4.5" fill="#FFE885" />
+      <circle cx="695" cy="420" r="4" fill="#FFF6CC" />
+      <circle cx="885" cy="410" r="4" fill="#FFE885" />
+    </g>
+
+    
+    <use href="#baubleGoldItem" transform="translate(268, 205)" />
+    <use href="#baubleRedItem" transform="translate(692, 162)" />
+    <use href="#baubleRedItem" transform="translate(918, 228)" />
+
+    <use href="#baubleRedItem" transform="translate(168, 295)" />
+    <use href="#baubleGoldItem" transform="translate(150, 345)" />
+    <use href="#baubleGoldItem" transform="translate(612, 292)" />
+    <use href="#baubleRedItem" transform="translate(285, 428)" />
+    <use href="#baubleRedItem" transform="translate(625, 425)" />
+    <use href="#baubleGoldItem" transform="translate(1062, 345)" />
+    <use href="#baubleRedItem" transform="translate(1042, 405)" />
+
+    
+    <use href="#pinecone" transform="translate(772, 165) rotate(22)" />
+    <use href="#pinecone" transform="translate(308, 255) rotate(-25)" />
+    <use href="#pinecone" transform="translate(868, 282) rotate(18)" />
+    <use href="#pinecone" transform="translate(178, 385) rotate(-35)" />
+    <use href="#pinecone" transform="translate(882, 425) rotate(28)" />
+
+    
+    <g fill="#D90429">
+      
+      <circle cx="408" cy="152" r="4.5" /><circle cx="416" cy="156" r="4.5" /><circle cx="409" cy="161" r="4.5" />
+      
+      <circle cx="242" cy="272" r="4.5" /><circle cx="250" cy="276" r="4.5" /><circle cx="243" cy="281" r="4.5" />
+      
+      <circle cx="945" cy="268" r="4.5" /><circle cx="953" cy="272" r="4.5" /><circle cx="946" cy="277" r="4.5" />
+      
+      <circle cx="955" cy="408" r="4.5" /><circle cx="963" cy="412" r="4.5" /><circle cx="956" cy="417" r="4.5" />
+    </g>
+  </g>
+</svg>

@@ -28,6 +28,7 @@ import FullscreenMenu from './FullscreenMenu'
 import SearchModal from './SearchModal'
 import { SectionLaserDivider } from '@components/animations'
 import TGAnimatedLogo from './TGAnimatedLogo'
+import NavbarSantaHat from '../../../christmas/NavbarSantaHat'
 import { SERVICES_MENU_DATA } from '@/constants/siteNavigation'
 
 // ── 2. SERVICES MEGA MENU DATA (DERIVED FROM SINGLE SOURCE OF TRUTH) ────────────
@@ -340,11 +341,14 @@ export const PremiumNavbar = ({ isPreview = false }) => {
               onClick={e => isPreview && e.preventDefault()}
             >
               {/* Ultra-premium animated SVG TG Emblem */}
-              <TGAnimatedLogo
-                logoUrl={logoData.logo_url}
-                alt={logoData.logo_alt || "Taraj Global Logo"}
-                className="w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] md:w-[52px] md:h-[52px]"
-              />
+              <div className="relative inline-flex shrink-0 overflow-visible">
+                <TGAnimatedLogo
+                  logoUrl={logoData.logo_url}
+                  alt={logoData.logo_alt || "Taraj Global Logo"}
+                  className="w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] md:w-[52px] md:h-[52px]"
+                />
+                <NavbarSantaHat />
+              </div>
 
               {/* Official Brand Wordmark: TARAJ GLOBAL SOLUTIONS / BUSINESS SIMPLIFIED */}
               <img

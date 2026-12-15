@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -192,30 +193,28 @@ export const FullscreenMenu = ({ isOpen, onClose, logoUrl, logoText, navLinks = 
     }
   }, [isOpen])
 
-  return (
+  const menuContent = (
     <AnimatePresence>
       {isOpen && (
-        <>
-          {/* Backdrop with Frosted Blur */}
-          <motion.div
-            key="backdrop"
-            variants={backdropVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="fixed inset-0 z-[70] bg-background dark:bg-slate-950/60 dark:bg-black/85 backdrop-blur-md"
-            onClick={onClose}
-          />
-
-          {/* ── ENTERPRISE ANIMATED DRAWER ────────────────────────────── */}
-          <motion.div
-            key="panel"
-            variants={panelVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="fixed top-0 right-0 h-full w-full sm:w-[440px] z-[80] flex flex-col bg-white/98 dark:bg-[#080C14]/98 border-l border-slate-200 dark:border-white/10 shadow-2xl backdrop-blur-3xl text-slate-900 dark:text-text-primary dark:text-white overflow-hidden"
-          >
+        <motion.div
+          key="backdrop"
+          variants={backdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 z-[70] bg-background dark:bg-slate-950/60 dark:bg-black/85 backdrop-blur-md"
+          onClick={onClose}
+        />
+      )}
+      {isOpen && (
+        <motion.div
+          key="panel"
+          variants={panelVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed top-0 right-0 h-full w-full sm:w-[440px] z-[80] flex flex-col bg-white/98 dark:bg-[#080C14]/98 border-l border-slate-200 dark:border-white/10 shadow-2xl backdrop-blur-3xl text-slate-900 dark:text-text-primary dark:text-white overflow-hidden"
+        >
             {/* Ambient Background Energy Flare */}
             <div className="absolute top-0 right-0 w-72 h-72 rounded-full bg-primary/30 dark:bg-primary/10 dark:bg-[#00A6FF]/12 blur-3xl pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-72 h-72 rounded-full bg-cta/30 dark:bg-cta/10 dark:bg-[#FF6D00]/10 blur-3xl pointer-events-none" />
@@ -531,10 +530,11 @@ export const FullscreenMenu = ({ isOpen, onClose, logoUrl, logoText, navLinks = 
             </div>
 
           </motion.div>
-        </>
       )}
     </AnimatePresence>
   )
+
+  return typeof document !== 'undefined' ? createPortal(menuContent, document.body) : menuContent
 }
 
 export default FullscreenMenu

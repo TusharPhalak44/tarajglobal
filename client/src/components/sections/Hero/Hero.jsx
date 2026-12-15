@@ -15,6 +15,9 @@ import {
 } from 'lucide-react'
 import { FlowButton } from '@components/ui/FlowButton'
 import AnimatedGrid from '@components/animations/AnimatedGrid'
+import ChristmasAntiGravityOverlay from '../../../christmas/ChristmasAntiGravityOverlay'
+import AntiGravityToggle from '../../../christmas/AntiGravityToggle'
+import { useAntiGravityMode } from '../../../christmas/useAntiGravityMode'
 
 const TECH_METRICS = [
   {
@@ -92,6 +95,7 @@ const PIPELINE_STEPS = [
 
 export const Hero = () => {
   const [activeStep, setActiveStep] = useState(1)
+  const { enabled: antiGravityEnabled, paused: antiGravityPaused, toggleEnabled, togglePaused } = useAntiGravityMode()
 
   // Subtle cyclic animation of the live pipeline
   useEffect(() => {
@@ -118,6 +122,32 @@ export const Hero = () => {
 
       {/* Subtle Technical Coordinate Grid Background */}
       <AnimatedGrid size={64} opacity={0.035} />
+
+      {/* Isolated Christmas & Anti-Gravity Visual Overlay */}
+      <ChristmasAntiGravityOverlay enabled={antiGravityEnabled} paused={antiGravityPaused} />
+
+      {/* Centered Hanging Merry Christmas SVG */}
+      {antiGravityEnabled && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[calc(var(--nav-offset)-2px)] z-20 flex justify-center select-none"
+        >
+          <div
+            className="flex flex-col items-center"
+            style={{
+              transformOrigin: 'top center',
+              animation: 'tg-merry-hang 5s ease-in-out infinite',
+              animationPlayState: antiGravityPaused ? 'paused' : 'running',
+            }}
+          >
+            <img
+              src="/merry_christmas.svg"
+              alt="Merry Christmas"
+              className="h-20 sm:h-24 lg:h-28 w-auto object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.75)]"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="relative mx-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
@@ -200,7 +230,18 @@ export const Hero = () => {
 
           {/* ══ Right Column: Animated Live Pipeline Simulation (Span 6) ═════ */}
           <div className="lg:col-span-6 flex justify-center">
-            <div className="w-full max-w-[530px] rounded-2xl border border-white/15 bg-[#090E1B] p-5 sm:p-6 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-xl relative overflow-hidden">
+            <div
+              className="relative w-full max-w-[530px]"
+              style={
+                antiGravityEnabled
+                  ? {
+                      animation: 'tg-hero-levitate 5.5s ease-in-out infinite',
+                      animationPlayState: antiGravityPaused ? 'paused' : 'running',
+                    }
+                  : undefined
+              }
+            >
+              <div className="w-full max-w-[530px] rounded-2xl border border-white/15 bg-[#090E1B] p-5 sm:p-6 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-xl relative overflow-hidden">
 
               {/* Header Status Bar */}
               <div className="flex items-center justify-between pb-3.5 border-b border-white/10">
@@ -300,10 +341,36 @@ export const Hero = () => {
               </div>
 
             </div>
+
+              {/* Cyan holographic anti-gravity propulsion/thruster rings */}
+              {antiGravityEnabled && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none mx-auto mt-2.5 flex flex-col items-center gap-1"
+                >
+                  <div
+                    className="h-1.5 w-3/5 rounded-full border border-[#38BDF8]/50 bg-[#0EA5E9]/20 blur-[1px]"
+                    style={{ boxShadow: '0 0 18px rgba(56, 189, 248, 0.55)' }}
+                  />
+                  <div
+                    className="h-1 w-2/5 rounded-full border border-[#38BDF8]/35 bg-[#0EA5E9]/15 blur-[1.5px]"
+                    style={{ boxShadow: '0 0 12px rgba(14, 165, 233, 0.45)' }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
         </div>
       </div>
+
+      {/* Interactive Bottom-Left Anti-Gravity Mode Control Pill */}
+      <AntiGravityToggle
+        enabled={antiGravityEnabled}
+        paused={antiGravityPaused}
+        onToggleEnabled={toggleEnabled}
+        onTogglePaused={togglePaused}
+      />
     </section>
   )
 }
