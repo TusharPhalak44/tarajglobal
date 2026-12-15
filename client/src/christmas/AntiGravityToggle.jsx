@@ -15,7 +15,7 @@ export default function AntiGravityToggle({ enabled, paused, onToggleEnabled, on
       {/* Subtle cyan halo ring floating just above the pill */}
       <div
         aria-hidden="true"
-        className={`mx-auto mb-1.5 h-2.5 w-24 rounded-full border border-[#38BDF8]/50 bg-[#0EA5E9]/15 blur-[1px] transition-opacity duration-500 ${
+        className={`mx-auto mb-1.5 h-2.5 w-16 rounded-full border border-[#38BDF8]/50 bg-[#0EA5E9]/15 blur-[1px] transition-opacity duration-500 ${
           enabled ? 'opacity-90 animate-pulse' : 'opacity-20'
         }`}
         style={{
@@ -24,30 +24,7 @@ export default function AntiGravityToggle({ enabled, paused, onToggleEnabled, on
       />
 
       {/* Glassmorphic Pill */}
-      <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-[#090E1B]/85 px-3.5 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-xl">
-        {/* Left cyan snowflake icon + label */}
-        <div className="flex items-center gap-2">
-          <Snowflake
-            className={`h-4 w-4 transition-colors duration-300 ${
-              enabled ? 'text-[#38BDF8]' : 'text-slate-400'
-            }`}
-            style={
-              enabled && !paused
-                ? { animation: 'tg-spin-slow 12s linear infinite' }
-                : undefined
-            }
-          />
-          <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-wide text-slate-200 whitespace-nowrap">
-            Anti-Gravity Mode{' '}
-            <span className={enabled ? 'text-[#38BDF8]' : 'text-slate-400'}>
-              [{enabled ? 'On' : 'Off'}]
-            </span>
-          </span>
-        </div>
-
-        {/* Divider */}
-        <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
-
+      <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-[#090E1B]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-xl">
         {/* Pause / Play button */}
         <button
           type="button"
