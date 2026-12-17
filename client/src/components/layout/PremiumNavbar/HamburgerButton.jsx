@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 const HamburgerButton = ({ isOpen, onClick }) => {
   return (
     <motion.button
+      type="button"
       onClick={onClick}
       className="relative p-3 rounded-full text-text-accent hover:text-accent transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-background"
       aria-label={isOpen ? 'Close menu' : 'Open menu'}

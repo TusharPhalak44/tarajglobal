@@ -85,6 +85,122 @@ export default function ChristmasAntiGravityOverlay({ enabled, paused }) {
   const playState = paused ? 'paused' : 'running'
   const snowVideoRef = useRef(null)
   const santaVideoRef = useRef(null)
+  const santaBoxRef = useRef(null)
+
+  const dragStateRef = useRef({
+    active: false,
+    longPressed: false,
+    timerId: null,
+    rafId: null,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    originX: 0,
+    originY: 0,
+    x: 0,
+    y: 0,
+    facing: 1,
+    tilt: 0,
+    spin: 0,
+  })
+
+  const applySantaTransform = () => {
+    const el = santaBoxRef.current
+    if (!el) return
+    const ds = dragStateRef.current
+    el.style.transform = `translate3d(${ds.x}px, ${ds.y}px, 0) rotate(${ds.spin + ds.tilt}deg) scaleX(${ds.facing})`
+  }
+
+  const handleSantaPointerDown = (e) => {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const ds = dragStateRef.current
+    ds.active = true
+    ds.longPressed = false
+    ds.startX = e.clientX
+    ds.startY = e.clientY
+    ds.lastX = e.clientX
+    ds.lastY = e.clientY
+    ds.originX = ds.x
+    ds.originY = ds.y
+
+    if (ds.timerId) window.clearTimeout(ds.timerId)
+    ds.timerId = window.setTimeout(() => {
+      if (!ds.active) return
+      ds.longPressed = true
+      ds.spin += 360
+      if (santaBoxRef.current) {
+        santaBoxRef.current.style.cursor = 'grabbing'
+        santaBoxRef.current.style.transition = 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)'
+      }
+      applySantaTransform()
+    }, 220)
+  }
+
+  const handleSantaPointerMove = (e) => {
+    const ds = dragStateRef.current
+    if (!ds.active) return
+
+    const totalDist = Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY)
+    if (!ds.longPressed && totalDist > 6) {
+      if (ds.timerId) window.clearTimeout(ds.timerId)
+      ds.longPressed = true
+      ds.spin += 360
+      if (santaBoxRef.current) {
+        santaBoxRef.current.style.cursor = 'grabbing'
+        santaBoxRef.current.style.transition = 'none'
+      }
+    }
+
+    if (!ds.longPressed) return
+
+    const dx = e.clientX - ds.lastX
+    const dy = e.clientY - ds.lastY
+    ds.lastX = e.clientX
+    ds.lastY = e.clientY
+
+    ds.x = ds.originX + (e.clientX - ds.startX)
+    ds.y = ds.originY + (e.clientY - ds.startY)
+    if (Math.abs(dx) > 1.5) {
+      ds.facing = dx < 0 ? -1 : 1
+    }
+    ds.tilt = Math.max(-22, Math.min(22, dy * 1.4))
+
+    if (!ds.rafId) {
+      ds.rafId = window.requestAnimationFrame(() => {
+        ds.rafId = null
+        applySantaTransform()
+      })
+    }
+  }
+
+  const handleSantaPointerUp = (e) => {
+    const ds = dragStateRef.current
+    if (ds.timerId) {
+      window.clearTimeout(ds.timerId)
+      ds.timerId = null
+    }
+    if (ds.rafId) {
+      window.cancelAnimationFrame(ds.rafId)
+      ds.rafId = null
+    }
+    ds.active = false
+    ds.longPressed = false
+    ds.tilt = 0
+    if (santaBoxRef.current) {
+      santaBoxRef.current.style.cursor = 'grab'
+      santaBoxRef.current.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)'
+    }
+    applySantaTransform()
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
     const videos = [snowVideoRef.current, santaVideoRef.current].filter(Boolean)
@@ -156,14 +272,28 @@ export default function ChristmasAntiGravityOverlay({ enabled, paused }) {
         </div>
       )}
 
-      {/* Bottom-pinned stationary horizontal Santa video */}
+      {/* Bottom-pinned interactive Santa video (long-press to spin & drag anywhere) */}
       {enabled && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed right-2 sm:right-6 bottom-0 z-30 overflow-hidden"
+          className="pointer-events-none fixed right-2 sm:right-6 bottom-0 z-30 overflow-visible"
           style={{ mixBlendMode: 'screen' }}
         >
-          <div className="w-[220px] sm:w-[320px] lg:w-[400px]">
+          <div
+            ref={santaBoxRef}
+            onPointerDown={handleSantaPointerDown}
+            onPointerMove={handleSantaPointerMove}
+            onPointerUp={handleSantaPointerUp}
+            onPointerCancel={handleSantaPointerUp}
+            title="Long-press & drag Santa anywhere"
+            className="pointer-events-auto touch-none select-none w-[220px] sm:w-[320px] lg:w-[400px] cursor-grab"
+            style={{
+              transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+            }}
+          >
             <video
               ref={santaVideoRef}
               src="/santa_video.mp4"
@@ -171,7 +301,7 @@ export default function ChristmasAntiGravityOverlay({ enabled, paused }) {
               loop
               muted
               playsInline
-              className="w-full h-auto object-contain"
+              className="w-full h-auto object-contain pointer-events-none"
               style={{
                 filter: 'contrast(1.35) brightness(0.96)',
                 maskImage: 'radial-gradient(ellipse 80% 74% at 47% 48%, #000 52%, transparent 90%)',

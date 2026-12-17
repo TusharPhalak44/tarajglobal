@@ -310,7 +310,7 @@ export const PremiumNavbar = ({ isPreview = false }) => {
       )}
 
       <header
-        className={`${isPreview ? 'absolute' : 'fixed'} ${hasTopHeader ? 'top-8' : 'top-0'} left-0 right-0 z-40 transition-all duration-300 ${(isScrolled && !isPreview)
+        className={`${isPreview ? 'absolute' : 'fixed'} ${hasTopHeader ? 'top-8' : 'top-0'} left-0 right-0 z-[60] transition-all duration-300 ${(isScrolled && !isPreview)
           ? 'h-[74px] sm:h-[80px] bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-2xl border-b border-slate-200/80 dark:border-white/10 shadow-lg shadow-black/[0.04] dark:shadow-black/50'
           : 'h-[80px] sm:h-[88px] bg-white/85 dark:bg-[#070B14]/85 backdrop-blur-xl border-b border-slate-200/60 dark:border-white/[0.07]'
           }`}
@@ -333,7 +333,7 @@ export const PremiumNavbar = ({ isPreview = false }) => {
         <div className="relative max-w-[1600px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
 
           {/* ── 1. LEFT: CMS HEADER LOGO / BRANDING ─────────────────────────── */}
-          <div className="flex items-center">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/"
               className="flex items-center gap-2.5 sm:gap-3.5 outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 border-0 ring-0 group cursor-pointer select-none"
@@ -359,6 +359,29 @@ export const PremiumNavbar = ({ isPreview = false }) => {
                 loading="eager"
               />
             </Link>
+
+            <div
+              className="flex flex-col items-center shrink-0 pointer-events-none select-none"
+              style={{
+                transformOrigin: 'top center',
+                animation: 'tg-nav-merry-hang 4.5s ease-in-out infinite',
+              }}
+            >
+              <style>{`
+                @keyframes tg-nav-merry-hang {
+                  0%, 100% { transform: perspective(700px) rotateX(6deg) rotateZ(-2deg) translate3d(0, 0px, 0); }
+                  50% { transform: perspective(700px) rotateX(2deg) rotateZ(2deg) translate3d(0, 2px, 0); }
+                }
+              `}</style>
+              {/* Hanging rope */}
+              <span className="block h-3 sm:h-5 w-[2px] sm:w-[3px] rounded-full bg-gradient-to-b from-amber-200 via-amber-400 to-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
+              <span className="block h-1.5 w-1.5 sm:h-2 sm:w-2 -mt-0.5 rounded-full bg-amber-300 ring-1 ring-amber-100/70 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+              <img
+                src="/merry_christmas.svg"
+                alt="Merry Christmas"
+                className="h-8 sm:h-14 md:h-20 lg:h-24 w-auto max-w-[88px] sm:max-w-none object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"
+              />
+            </div>
           </div>
 
           {/* ── 2. CENTER: PROFESSIONAL DESKTOP NAVIGATION ─────────────────── */}

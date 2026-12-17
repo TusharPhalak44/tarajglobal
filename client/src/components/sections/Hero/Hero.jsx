@@ -126,29 +126,6 @@ export const Hero = () => {
       {/* Isolated Christmas & Anti-Gravity Visual Overlay */}
       <ChristmasAntiGravityOverlay enabled={antiGravityEnabled} paused={antiGravityPaused} />
 
-      {/* Centered Hanging Merry Christmas SVG */}
-      {antiGravityEnabled && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[calc(var(--nav-offset)-2px)] z-20 flex justify-center select-none"
-        >
-          <div
-            className="flex flex-col items-center"
-            style={{
-              transformOrigin: 'top center',
-              animation: 'tg-merry-hang 5s ease-in-out infinite',
-              animationPlayState: antiGravityPaused ? 'paused' : 'running',
-            }}
-          >
-            <img
-              src="/merry_christmas.svg"
-              alt="Merry Christmas"
-              className="h-20 sm:h-24 lg:h-28 w-auto object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.75)]"
-            />
-          </div>
-        </div>
-      )}
-
       <div className="relative mx-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
 
