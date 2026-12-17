@@ -354,7 +354,7 @@ export const AlbumModal = ({ album, initialPhotoIndex = null, onClose }) => {
                   </div>
                 )}
 
-                <div className="columns-2 sm:columns-3 lg:columns-4 gap-2 sm:gap-3 space-y-2 sm:space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                   {photos.map((photo, idx) => (
                     <motion.div
                       key={photo.id || idx}
@@ -362,14 +362,21 @@ export const AlbumModal = ({ album, initialPhotoIndex = null, onClose }) => {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, delay: Math.min(idx * 0.015, 0.2) }}
                       onClick={() => setSelectedPhotoIndex(idx)}
-                      className="break-inside-avoid group relative rounded-lg sm:rounded-xl overflow-hidden cursor-pointer bg-slate-900"
+                      className="group relative aspect-[4/3] w-full rounded-xl overflow-hidden cursor-pointer bg-slate-900 border border-slate-200/60 dark:border-white/10"
                     >
+                      <img
+                        src={photo.src || getSafeFallbackPhoto(idx)}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-50 pointer-events-none"
+                        onError={(e) => { e.currentTarget.style.display = 'none' }}
+                      />
                       <img
                         src={photo.src || getSafeFallbackPhoto(idx)}
                         alt={photo.title || `Photo ${idx + 1}`}
                         loading="lazy"
                         draggable={false}
-                        className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.03] select-none"
+                        className="relative z-0 w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.04] select-none"
                         onError={(e) => handleImageError(e, idx)}
                       />
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors pointer-events-none" />

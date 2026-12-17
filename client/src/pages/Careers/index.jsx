@@ -2245,8 +2245,8 @@ function Careers() {
                         </div>
                       )}
 
-                      {/* True Natural-Aspect Masonry Grid — 0% Cropping, Every Full Photo Preserved */}
-                      <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 sm:gap-4 space-y-3 sm:space-y-4">
+                      {/* Uniform Fixed-Size Photo Cards — Clear & Uncropped (object-contain + blurred backdrop) */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
                         {activeTabPhotos.map((photo, pIdx) => (
                           <motion.div
                             key={photo.id || pIdx}
@@ -2261,13 +2261,22 @@ function Careers() {
                               })
                               setSelectedAlbumPhotoIndex(pIdx)
                             }}
-                            className="break-inside-avoid group relative rounded-2xl overflow-hidden cursor-pointer bg-slate-900 border border-slate-200/70 dark:border-white/10 shadow-sm hover:shadow-2xl transition-all duration-300"
+                            className="group relative aspect-[4/3] w-full rounded-2xl overflow-hidden cursor-pointer bg-slate-900 border border-slate-200/70 dark:border-white/10 shadow-sm hover:shadow-2xl transition-all duration-300"
                           >
+                            {/* Soft matching blurred backdrop so every portrait/landscape/square photo fills cleanly */}
+                            <img
+                              src={photo.src || getSafeFallbackPhoto(pIdx)}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-50 pointer-events-none"
+                              onError={(e) => { e.currentTarget.style.display = 'none' }}
+                            />
+                            {/* Clear, full uncropped photo in uniform fixed frame */}
                             <img
                               src={photo.src || getSafeFallbackPhoto(pIdx)}
                               alt={photo.title || `Photo ${pIdx + 1}`}
                               loading="lazy"
-                              className="w-full h-auto block transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              className="relative z-0 w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                               onError={(e) => {
                                 e.currentTarget.onerror = null
                                 e.currentTarget.src = getSafeFallbackPhoto(pIdx)
