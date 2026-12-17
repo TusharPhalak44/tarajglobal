@@ -60,6 +60,7 @@ const CreateBlog = () => {
   const { user } = useAuth()
   const basePath = location.pathname.startsWith('/user') || user?.role === 'user' ? '/user' : '/admin'
   const [saving, setSaving] = useState(false)
+  const [mediaUploading, setMediaUploading] = useState(false)
   const [showTableModal, setShowTableModal] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -281,6 +282,10 @@ const CreateBlog = () => {
 
   const handleCreateBlog = async (e, overrideStatus = null) => {
     e.preventDefault()
+    if (mediaUploading) {
+      setError('Please wait for the featured media upload to finish before saving.')
+      return
+    }
     setError('')
     const newErrors = {}
 
@@ -875,6 +880,7 @@ const CreateBlog = () => {
                 <FeaturedMedia
                   value={createForm.featured_image || createForm.image}
                   onChange={(url) => setCreateForm(prev => ({ ...prev, featured_image: url, image: url }))}
+                  onUploadingChange={setMediaUploading}
                 />
               </div>
 

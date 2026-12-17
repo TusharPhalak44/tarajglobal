@@ -4,41 +4,118 @@ import { authenticate, authorize } from '../middleware/auth.middleware.js'
 
 const router = express.Router()
 
+const formatPhoto = (p) => ({
+  id: p.id,
+  event_id: p.event_id,
+  src: p.src,
+  title: p.title || '',
+  caption: p.caption || '',
+  tag: p.tag || '',
+  date: p.date || ''
+})
+
+const buildGalleryTree = (events, photos) => {
+  const photosByEvent = new Map()
+  for (const photo of photos) {
+    if (!photosByEvent.has(photo.event_id)) {
+      photosByEvent.set(photo.event_id, [])
+    }
+    photosByEvent.get(photo.event_id).push(formatPhoto(photo))
+  }
+
+  const childrenByParent = new Map()
+  const eventIds = new Set(events.map((e) => e.id))
+
+  for (const event of events) {
+    const key = event.parent_id && eventIds.has(event.parent_id) ? event.parent_id : '__root__'
+    if (!childrenByParent.has(key)) {
+      childrenByParent.set(key, [])
+    }
+    childrenByParent.get(key).push(event)
+  }
+
+  const buildNode = (event, index, visited = new Set()) => {
+    if (visited.has(event.id)) return null
+    const nextVisited = new Set(visited)
+    nextVisited.add(event.id)
+
+    const directPhotos = photosByEvent.get(event.id) || []
+    const rawChildren = childrenByParent.get(event.id) || []
+    const subfolders = rawChildren
+      .map((child, idx) => buildNode(child, idx, nextVisited))
+      .filter(Boolean)
+
+    const totalPhotoCount =
+      directPhotos.length + subfolders.reduce((sum, sub) => sum + sub.photoCount, 0)
+    const totalSubfolderCount =
+      subfolders.length + subfolders.reduce((sum, sub) => sum + sub.totalSubfolderCount, 0)
+
+    const firstSubCover = subfolders.find((s) => s.cover && s.cover !== '/pk2.jpeg')?.cover
+    const resolvedCover =
+      event.cover_image ||
+      (directPhotos.length > 0 ? directPhotos[0].src : '') ||
+      firstSubCover ||
+      '/pk2.jpeg'
+
+    const stats =
+      subfolders.length > 0
+        ? `${subfolders.length} ${subfolders.length === 1 ? 'Folder' : 'Folders'} · ${totalPhotoCount} ${totalPhotoCount === 1 ? 'Photo' : 'Photos'}`
+        : `${totalPhotoCount} Captured Moments`
+
+    return {
+      id: event.id,
+      parent_id: event.parent_id || null,
+      num: event.num || String(index + 1).padStart(2, '0'),
+      title: event.title,
+      tag: event.tag || '',
+      category: event.category || '',
+      quarter: event.quarter || '',
+      desc: event.description || '',
+      description: event.description || '',
+      color: event.color || '#00A6FF',
+      cover_image: event.cover_image || '',
+      cover: resolvedCover,
+      src: resolvedCover,
+      stats,
+      photoCount: totalPhotoCount,
+      directPhotoCount: directPhotos.length,
+      subfolderCount: subfolders.length,
+      totalSubfolderCount,
+      photos: directPhotos,
+      subfolders
+    }
+  }
+
+  const roots = childrenByParent.get('__root__') || []
+  return roots.map((event, idx) => buildNode(event, idx)).filter(Boolean)
+}
+
+const collectDescendantIds = (events, rootId) => {
+  const ids = [rootId]
+  const queue = [rootId]
+  while (queue.length > 0) {
+    const current = queue.shift()
+    for (const ev of events) {
+      if (ev.parent_id === current && !ids.includes(ev.id)) {
+        ids.push(ev.id)
+        queue.push(ev.id)
+      }
+    }
+  }
+  return ids
+}
+
 // @route   GET /api/career-gallery
-// @desc    Get all career gallery events with their photos
+// @desc    Get all career gallery folders/albums (nested tree) with photos
 // @access  Public
 router.get('/', async (req, res) => {
   try {
-    const [events] = await db.execute("SELECT * FROM career_events WHERE id != 'monthly-performers-8137' ORDER BY num ASC, created_at ASC")
+    const [events] = await db.execute(
+      "SELECT * FROM career_events WHERE id != 'monthly-performers-8137' ORDER BY num ASC, created_at ASC"
+    )
     const [photos] = await db.execute('SELECT * FROM career_event_photos ORDER BY created_at ASC')
 
-    // Format events to match ALBUMS_DATA structure
-    const albums = events.map((event, index) => {
-      const eventPhotos = photos.filter(p => p.event_id === event.id)
-      return {
-        id: event.id,
-        num: event.num || String(index + 1).padStart(2, '0'),
-        title: event.title,
-        tag: event.tag,
-        category: event.category,
-        quarter: event.quarter,
-        desc: event.description,
-        stats: `${eventPhotos.length} Captured Moments`,
-        photoCount: eventPhotos.length,
-        color: event.color || '#00A6FF',
-        cover: eventPhotos.length > 0 ? eventPhotos[0].src : '/pk2.jpeg',
-        src: eventPhotos.length > 0 ? eventPhotos[0].src : '/pk2.jpeg',
-        photos: eventPhotos.map(p => ({
-          id: p.id,
-          src: p.src,
-          title: p.title || '',
-          caption: p.caption || '',
-          tag: p.tag || '',
-          date: p.date || ''
-        }))
-      }
-    })
-
+    const albums = buildGalleryTree(events, photos)
     res.json({ success: true, data: albums })
   } catch (error) {
     console.error('Error fetching career gallery:', error)
@@ -47,35 +124,88 @@ router.get('/', async (req, res) => {
 })
 
 // @route   POST /api/career-gallery
-// @desc    Create a new career event
+// @desc    Create a new career event folder or sub-folder
 // @access  Private/Admin
 router.post('/', authenticate, authorize('admin'), async (req, res) => {
   try {
-    const { title, tag, category, quarter, description, color, num } = req.body
-    
-    if (!title) {
-      return res.status(400).json({ success: false, message: 'Title is required' })
+    const { title, tag, category, quarter, description, color, num, parent_id, cover_image } = req.body
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Folder title is required' })
     }
 
-    const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-4)
-    
-    // Auto-generate num if not provided
+    let parentEvent = null
+    const cleanParentId = parent_id ? String(parent_id).trim() : null
+    if (cleanParentId) {
+      const [parents] = await db.execute('SELECT * FROM career_events WHERE id = ?', [cleanParentId])
+      if (parents.length === 0) {
+        return res.status(404).json({ success: false, message: 'Parent folder not found' })
+      }
+      parentEvent = parents[0]
+    }
+
+    const baseSlug = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32) || 'folder'
+    const id = `${baseSlug}-${Date.now().toString().slice(-6)}`
+
+    // Auto-generate num among siblings if not provided
     let eventNum = num
     if (!eventNum) {
-      const [rows] = await db.execute('SELECT COUNT(*) as count FROM career_events')
+      const [rows] = cleanParentId
+        ? await db.execute('SELECT COUNT(*) as count FROM career_events WHERE parent_id = ?', [cleanParentId])
+        : await db.execute('SELECT COUNT(*) as count FROM career_events WHERE parent_id IS NULL')
       eventNum = String(rows[0].count + 1).padStart(2, '0')
     }
 
+    const resolvedTag = tag !== undefined && tag !== '' ? tag : (parentEvent?.tag || 'Life at Taraj')
+    const resolvedCategory = category !== undefined && category !== '' ? category : (parentEvent?.category || 'Office Life')
+    const resolvedColor = color || parentEvent?.color || '#00A6FF'
+    const resolvedCover = cover_image ? String(cover_image).trim() : null
+
     await db.execute(
-      `INSERT INTO career_events (id, num, title, tag, category, quarter, description, color) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, eventNum, title, tag || 'Life at Taraj', category || 'Office Life', quarter || '', description || '', color || '#00A6FF']
+      `INSERT INTO career_events (id, parent_id, num, title, tag, category, quarter, description, color, cover_image) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        cleanParentId,
+        eventNum,
+        title.trim(),
+        resolvedTag,
+        resolvedCategory,
+        quarter || '',
+        description || '',
+        resolvedColor,
+        resolvedCover
+      ]
     )
+
+    if (!cleanParentId) {
+      await db.execute(
+        `INSERT INTO career_gallery (id, num, title, tag, image, count, description)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE num = VALUES(num), title = VALUES(title), tag = VALUES(tag), image = VALUES(image), description = VALUES(description)`,
+        [id, eventNum, title.trim(), resolvedTag, resolvedCover || '/pk2.jpeg', '0 Captured Moments', description || '']
+      ).catch(() => {})
+    }
 
     res.status(201).json({
       success: true,
-      message: 'Event created successfully',
-      data: { id, num: eventNum, title, tag, category, quarter, description, color }
+      message: cleanParentId ? 'Sub-folder created successfully' : 'Album folder created successfully',
+      data: {
+        id,
+        parent_id: cleanParentId,
+        num: eventNum,
+        title: title.trim(),
+        tag: resolvedTag,
+        category: resolvedCategory,
+        quarter: quarter || '',
+        description: description || '',
+        color: resolvedColor,
+        cover_image: resolvedCover || ''
+      }
     })
   } catch (error) {
     console.error('Error creating career event:', error)
@@ -84,29 +214,52 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
 })
 
 // @route   PUT /api/career-gallery/:id
-// @desc    Update a career event
+// @desc    Update a career event folder or sub-folder (including cover_image)
 // @access  Private/Admin
 router.put('/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
     const { id } = req.params
-    const { title, tag, category, quarter, description, color } = req.body
-    
-    if (!title) {
-      return res.status(400).json({ success: false, message: 'Title is required' })
+    const { title, tag, category, quarter, description, color, cover_image } = req.body
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Folder title is required' })
     }
 
-    const [result] = await db.execute(
-      `UPDATE career_events SET title = ?, tag = ?, category = ?, quarter = ?, description = ?, color = ? WHERE id = ?`,
-      [title, tag || '', category || '', quarter || '', description || '', color || '#00A6FF', id]
+    const [existing] = await db.execute('SELECT * FROM career_events WHERE id = ?', [id])
+    if (existing.length === 0) {
+      return res.status(404).json({ success: false, message: 'Folder not found' })
+    }
+
+    const nextCover =
+      cover_image !== undefined
+        ? (cover_image ? String(cover_image).trim() : null)
+        : existing[0].cover_image
+
+    await db.execute(
+      `UPDATE career_events SET title = ?, tag = ?, category = ?, quarter = ?, description = ?, color = ?, cover_image = ? WHERE id = ?`,
+      [
+        title.trim(),
+        tag || '',
+        category || '',
+        quarter || '',
+        description || '',
+        color || '#00A6FF',
+        nextCover,
+        id
+      ]
     )
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: 'Event not found' })
+    if (!existing[0].parent_id) {
+      await db.execute(
+        `UPDATE career_gallery SET title = ?, tag = ?, description = ?, image = COALESCE(?, image) WHERE id = ?`,
+        [title.trim(), tag || '', description || '', nextCover, id]
+      ).catch(() => {})
     }
 
     res.json({
       success: true,
-      message: 'Event updated successfully'
+      message: 'Folder updated successfully',
+      data: { id, cover_image: nextCover || '' }
     })
   } catch (error) {
     console.error('Error updating career event:', error)
@@ -114,8 +267,42 @@ router.put('/:id', authenticate, authorize('admin'), async (req, res) => {
   }
 })
 
+// @route   PATCH /api/career-gallery/:id/cover
+// @desc    Set or clear cover photo for a folder/sub-folder
+// @access  Private/Admin
+router.patch('/:id/cover', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const { id } = req.params
+    const { cover_image } = req.body
+
+    const cleanCover = cover_image ? String(cover_image).trim() : null
+    const [result] = await db.execute(
+      'UPDATE career_events SET cover_image = ? WHERE id = ?',
+      [cleanCover, id]
+    )
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'Folder not found' })
+    }
+
+    await db.execute(
+      'UPDATE career_gallery SET image = COALESCE(?, image) WHERE id = ?',
+      [cleanCover, id]
+    ).catch(() => {})
+
+    res.json({
+      success: true,
+      message: cleanCover ? 'Cover photo updated' : 'Cover photo cleared',
+      data: { id, cover_image: cleanCover || '' }
+    })
+  } catch (error) {
+    console.error('Error updating folder cover:', error)
+    res.status(500).json({ success: false, message: 'Internal server error' })
+  }
+})
+
 // @route   POST /api/career-gallery/:id/photos
-// @desc    Add photos to a career event
+// @desc    Add photos to a career folder or sub-folder
 // @access  Private/Admin
 router.post('/:id/photos', authenticate, authorize('admin'), async (req, res) => {
   try {
@@ -128,11 +315,11 @@ router.post('/:id/photos', authenticate, authorize('admin'), async (req, res) =>
 
     const [events] = await db.execute('SELECT * FROM career_events WHERE id = ?', [id])
     if (events.length === 0) {
-      return res.status(404).json({ success: false, message: 'Event not found' })
+      return res.status(404).json({ success: false, message: 'Folder not found' })
     }
 
-    const insertPromises = photos.map(photo => {
-      const photoId = 'photo-' + Date.now() + '-' + Math.round(Math.random() * 1000)
+    const insertPromises = photos.map((photo, idx) => {
+      const photoId = `photo-${Date.now()}-${idx}-${Math.round(Math.random() * 10000)}`
       return db.execute(
         `INSERT INTO career_event_photos (id, event_id, src, title, caption, tag, date) 
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -153,22 +340,27 @@ router.post('/:id/photos', authenticate, authorize('admin'), async (req, res) =>
 })
 
 // @route   DELETE /api/career-gallery/:id
-// @desc    Delete a career event and its photos
+// @desc    Delete a career folder, all nested sub-folders, and their photos
 // @access  Private/Admin
 router.delete('/:id', authenticate, authorize('admin'), async (req, res) => {
   try {
     const { id } = req.params
 
-    const [result] = await db.execute('DELETE FROM career_events WHERE id = ?', [id])
-    await db.execute('DELETE FROM career_gallery WHERE id = ?', [id]).catch(() => {})
-    
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: 'Event not found' })
+    const [allEvents] = await db.execute('SELECT id, parent_id FROM career_events')
+    if (!allEvents.some((e) => e.id === id)) {
+      return res.status(404).json({ success: false, message: 'Folder not found' })
     }
 
-    res.json({ success: true, message: 'Event deleted successfully' })
+    const idsToDelete = collectDescendantIds(allEvents, id)
+    const placeholders = idsToDelete.map(() => '?').join(', ')
+
+    await db.execute(`DELETE FROM career_event_photos WHERE event_id IN (${placeholders})`, idsToDelete)
+    await db.execute(`DELETE FROM career_events WHERE id IN (${placeholders})`, idsToDelete)
+    await db.execute(`DELETE FROM career_gallery WHERE id IN (${placeholders})`, idsToDelete).catch(() => {})
+
+    res.json({ success: true, message: 'Folder deleted successfully' })
   } catch (error) {
-    console.error('Error deleting event:', error)
+    console.error('Error deleting folder:', error)
     res.status(500).json({ success: false, message: 'Internal server error' })
   }
 })
@@ -205,7 +397,7 @@ router.delete('/photos/:id', authenticate, authorize('admin'), async (req, res) 
     const { id } = req.params
 
     const [result] = await db.execute('DELETE FROM career_event_photos WHERE id = ?', [id])
-    
+
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: 'Photo not found' })
     }

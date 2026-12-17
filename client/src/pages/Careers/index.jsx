@@ -14,6 +14,7 @@ import {
   FileText,
   CheckCircle2,
   ArrowRight,
+  ArrowLeft,
   Sparkles,
   Briefcase,
   ChevronDown,
@@ -1064,6 +1065,9 @@ function Careers() {
   const [selectedJobTitle, setSelectedJobTitle] = useState('')
   const [selectedPhoto, setSelectedPhoto] = useState(null)
   const [selectedAlbum, setSelectedAlbum] = useState(null)
+  const [selectedAlbumPhotoIndex, setSelectedAlbumPhotoIndex] = useState(null)
+  const [activeAlbumTab, setActiveAlbumTab] = useState('all')
+  const [activeSubfolderPath, setActiveSubfolderPath] = useState([])
 
   // Jobs Data
   const [jobs, setJobs] = useState([])
@@ -1150,6 +1154,57 @@ function Careers() {
   }, [])
 
   const filteredPhotos = galleryPhotos
+
+  const collectFolderPhotos = (folder) => {
+    if (!folder) return []
+    const direct = Array.isArray(folder.photos) ? folder.photos : []
+    const subs = Array.isArray(folder.subfolders) ? folder.subfolders : []
+    return subs.reduce((acc, sub) => acc.concat(collectFolderPhotos(sub)), [...direct])
+  }
+
+  const activeMainAlbum = useMemo(() => {
+    if (activeAlbumTab === 'all') return null
+    return filteredPhotos.find((a) => a.id === activeAlbumTab) || null
+  }, [activeAlbumTab, filteredPhotos])
+
+  const activeTabFolder = useMemo(() => {
+    if (!activeMainAlbum) return null
+    let curr = activeMainAlbum
+    for (const subId of activeSubfolderPath) {
+      const next = (curr.subfolders || []).find((s) => s.id === subId)
+      if (!next) break
+      curr = next
+    }
+    return curr
+  }, [activeMainAlbum, activeSubfolderPath])
+
+  const activeTabSubfolders = Array.isArray(activeTabFolder?.subfolders)
+    ? activeTabFolder.subfolders
+    : []
+
+  const activeTabPhotos = useMemo(() => {
+    if (!activeTabFolder) return []
+    const direct = Array.isArray(activeTabFolder.photos) ? activeTabFolder.photos : []
+    if (direct.length > 0) return direct
+    // If folder has sub-folders and no direct photos, gather sub-folder photos so images are shown right away
+    const allNested = collectFolderPhotos(activeTabFolder)
+    if (allNested.length > 0) return allNested
+    return [
+      {
+        id: `${activeTabFolder.id}-cover`,
+        src: activeTabFolder.cover_image || activeTabFolder.cover || activeTabFolder.src || '/pk2.jpeg',
+        title: activeTabFolder.title,
+        caption: activeTabFolder.desc || activeTabFolder.description || '',
+        tag: activeTabFolder.category || activeTabFolder.tag || '',
+        date: activeTabFolder.quarter || ''
+      }
+    ]
+  }, [activeTabFolder])
+
+  const handleSelectAlbumTab = (tabId) => {
+    setActiveAlbumTab(tabId)
+    setActiveSubfolderPath([])
+  }
 
   // Keyboard navigation for photo lightbox modal
   useEffect(() => {
@@ -1663,154 +1718,594 @@ function Careers() {
           </div>
         </section>
 
-        {/* ── SECTION 03: THE PEOPLE BEHIND THE PROGRESS (EDITORIAL VISUAL ARCHIVE) ──────────── */}
+        {/* ── SECTION 03: THE PEOPLE BEHIND THE PROGRESS (CREATIVE VISUAL ARCHIVE) ──────────── */}
         <section
           ref={gallerySectionRef}
           onMouseMove={handleGalleryMouseMove}
-          className="py-16 sm:py-24 lg:py-32 border-t border-border/60 dark:border-white/10 relative overflow-hidden bg-slate-50/50 dark:bg-[#07090F]/90 select-none"
+          className="py-16 sm:py-24 lg:py-32 border-t border-border/60 dark:border-white/10 relative overflow-hidden bg-slate-50/70 dark:bg-[#06080E] select-none"
         >
-          {/* Subtle Ambient Radial Lighting */}
-          <div className="absolute top-1/3 left-1/4 -translate-x-1/2 w-[700px] h-[400px] bg-[#00A6FF]/[0.035] dark:bg-[#00A6FF]/[0.05] rounded-full blur-[140px] pointer-events-none -z-10" />
-          <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 w-[600px] h-[350px] bg-[#FF6D00]/[0.025] dark:bg-[#FF6D00]/[0.04] rounded-full blur-[130px] pointer-events-none -z-10" />
+          {/* Subtle Architectural Dot-Matrix Backdrop */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-[0.35] dark:opacity-[0.18]"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(148,163,184,0.35) 1px, transparent 1px)',
+              backgroundSize: '24px 24px'
+            }}
+          />
+
+          {/* Dynamic Color-Reactive Ambient Lighting */}
+          <div
+            className="absolute -top-24 left-1/4 -translate-x-1/2 w-[780px] h-[440px] rounded-full blur-[150px] pointer-events-none transition-colors duration-700 opacity-15 dark:opacity-20"
+            style={{ backgroundColor: activeTabFolder?.color || '#00A6FF' }}
+          />
+          <div
+            className="absolute -bottom-24 right-1/4 translate-x-1/2 w-[640px] h-[380px] rounded-full blur-[140px] pointer-events-none transition-colors duration-700 opacity-10 dark:opacity-15"
+            style={{ backgroundColor: '#FF6D00' }}
+          />
 
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
-            {/* ── SECTION HEADER: THE PEOPLE BEHIND THE PROGRESS ── */}
-            <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4 }}
-                className="className=text-sm font-semibold tracking-[0.2em] text-primary uppercase"
-              >
-                {/* <Sparkles size={13} className="text-[#00A6FF]" /> */}
-                <span className="text-sm font-semibold tracking-[0.2em] text-primary uppercase">LIFE AT TARAJ GLOBAL</span>
-                <span className="w-1 h-1 rounded-full bg-[#00A6FF]/60" />
-                <span className="text-text dark:text-white/75">
-                  <GalleryCounter end={filteredPhotos.length || 6} /> Moments
-                </span>
-              </motion.div>
+            {/* ── EDITORIAL SPLIT HEADER + LIVE ARCHIVE STATS ── */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
+              <div className="max-w-2xl text-center lg:text-left mx-auto lg:mx-0">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4 }}
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-white/[0.06] backdrop-blur-md border border-slate-200/80 dark:border-white/15 text-xs font-mono font-bold tracking-[0.16em] text-[#00A6FF] uppercase mb-4 shadow-xs"
+                >
+                  <Sparkles size={13} className="text-[#00A6FF]" />
+                  <span>LIFE AT TARAJ GLOBAL</span>
+                </motion.div>
 
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-text-primary leading-[1.15] mb-4">
-                Meet the{' '}
-                <span className="bg-gradient-to-r from-[#00A6FF] via-[#00E5FF] to-[#38BDF8] bg-clip-text text-transparent">
-                  People Behind the Results
-                </span>
-              </h2>
+                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-text-primary dark:text-white leading-[1.08] mb-3">
+                  Meet the{' '}
+                  <span className="bg-gradient-to-r from-[#00A6FF] via-[#00E5FF] to-[#FF6D00] bg-clip-text text-transparent">
+                    People Behind the Results
+                  </span>
+                </h2>
 
-              <p className="text-sm sm:text-base lg:text-lg text-text-secondary leading-relaxed font-normal max-w-2xl mx-auto">
-                From monthly awards to team outings and everyday collaboration, see what working at TaRaj Global looks like.  {' '}
-                <span className="text-text-primary font-semibold">Taraj Global</span>.
-              </p>
+                <p className="text-sm sm:text-base text-text-secondary dark:text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                  Step inside our culture — from monthly RnR celebrations and team retreats to everyday breakthroughs at{' '}
+                  <span className="text-text-primary dark:text-white font-semibold">Taraj Global</span>.
+                </p>
+              </div>
+
+              {/* Creative Floating Glass Metrics Strip */}
+              <div className="flex items-center justify-center lg:justify-end gap-2.5 sm:gap-3 shrink-0">
+                <div className="px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-white/[0.05] backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm text-center min-w-[86px]">
+                  <div className="text-lg sm:text-xl font-black font-mono text-text-primary dark:text-white">
+                    <GalleryCounter end={filteredPhotos.length || 0} />
+                  </div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-text-secondary dark:text-slate-400">
+                    Albums
+                  </div>
+                </div>
+                <div className="px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-white/[0.05] backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm text-center min-w-[86px]">
+                  <div className="text-lg sm:text-xl font-black font-mono text-[#00A6FF]">
+                    <GalleryCounter
+                      end={filteredPhotos.reduce((acc, a) => acc + (a.totalSubfolderCount || a.subfolderCount || 0), 0)}
+                    />
+                  </div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-text-secondary dark:text-slate-400">
+                    Folders
+                  </div>
+                </div>
+                <div className="px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-white/[0.05] backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm text-center min-w-[86px]">
+                  <div className="text-lg sm:text-xl font-black font-mono text-[#FF6D00]">
+                    <GalleryCounter
+                      end={filteredPhotos.reduce((acc, a) => acc + (a.photoCount || a.photos?.length || 0), 0)}
+                    />
+                  </div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-text-secondary dark:text-slate-400">
+                    Moments
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* ── ASYMMETRIC EDITORIAL GALLERY COMPOSITION ── */}
+            {/* ── VISUAL THUMBNAIL TAB DOCK (1st: ALL, FOLLOWED BY MAIN FOLDERS WITH LIVE MINI-COVERS) ── */}
             {filteredPhotos.length > 0 && (
-              <div className="flex flex-col gap-6 lg:gap-8">
-                {filteredPhotos.length >= 6 ? (
-                  <>
-                    {/* Upper Block: Hero Featured Photo (7 cols) + Asymmetric Vertical Stack (5 cols) */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                      {/* Photo 01: Hero Featured Image (~55% width desktop) */}
-                      <div className="lg:col-span-7">
-                        <EditorialGalleryItem
-                          photo={filteredPhotos[0]}
-                          num="01"
-                          category={filteredPhotos[0].category || "CELEBRATION"}
-                          index={0}
-                          isFeatured={true}
-                          className="w-full aspect-[16/11] lg:aspect-auto lg:h-[540px]"
-                          onClick={() => setSelectedAlbum(filteredPhotos[0])}
-                          onMouseEnter={() => setGalleryCursorHovered(true)}
-                          onMouseLeave={() => setGalleryCursorHovered(false)}
+              <div className="mb-10 sm:mb-14 flex justify-center">
+                <div className="max-w-full overflow-x-auto pb-2 hide-scrollbar">
+                  <div className="inline-flex items-center gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white/90 dark:bg-[#0E131F]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/15 shadow-[0_12px_40px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_45px_rgba(0,0,0,0.5)]">
+                    {/* 1st Tab: ALL */}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectAlbumTab('all')}
+                      className={`relative shrink-0 px-3.5 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                        activeAlbumTab === 'all'
+                          ? 'text-white'
+                          : 'text-text-secondary dark:text-slate-300 hover:text-text-primary dark:hover:text-white'
+                      }`}
+                    >
+                      {activeAlbumTab === 'all' && (
+                        <motion.span
+                          layoutId="careersAlbumTabPill"
+                          transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                          className="absolute inset-0 rounded-xl sm:rounded-full bg-gradient-to-r from-[#00A6FF] via-[#0088FF] to-[#00C8FF] shadow-[0_6px_24px_rgba(0,166,255,0.4)]"
                         />
-                      </div>
+                      )}
+                      <span className="relative z-10 flex items-center gap-2">
+                        <span className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                          activeAlbumTab === 'all' ? 'bg-white/20 text-white' : 'bg-[#00A6FF]/10 text-[#00A6FF]'
+                        }`}>
+                          <Layers size={13} />
+                        </span>
+                        <span>All</span>
+                        <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
+                          activeAlbumTab === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                        }`}>
+                          {filteredPhotos.length}
+                        </span>
+                      </span>
+                    </button>
 
-                      {/* Top Right Stack: Photo 02 (Tall crop) + Photo 03 (Wide crop) */}
-                      <div className="lg:col-span-5 flex flex-col gap-6 justify-between">
-                        <EditorialGalleryItem
-                          photo={filteredPhotos[1]}
-                          num="02"
-                          category={filteredPhotos[1].category || "AWARDS"}
-                          index={1}
-                          className="w-full aspect-[4/3] lg:aspect-auto lg:h-[258px]"
-                          onClick={() => setSelectedAlbum(filteredPhotos[1])}
-                          onMouseEnter={() => setGalleryCursorHovered(true)}
-                          onMouseLeave={() => setGalleryCursorHovered(false)}
-                        />
-                        <EditorialGalleryItem
-                          photo={filteredPhotos[2]}
-                          num="03"
-                          category={filteredPhotos[2].category || "COLLABORATION"}
-                          index={2}
-                          className="w-full aspect-[16/9] lg:aspect-auto lg:h-[258px]"
-                          onClick={() => setSelectedAlbum(filteredPhotos[2])}
-                          onMouseEnter={() => setGalleryCursorHovered(true)}
-                          onMouseLeave={() => setGalleryCursorHovered(false)}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Lower Block: The Overlapping Moment (Photo 04) + Photo 05 + Photo 06 */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch relative">
-                      {[3, 4, 5].map((idx) => (
-                        <div key={idx} className="relative z-10">
-                          <EditorialGalleryItem
-                            photo={filteredPhotos[idx]}
-                            num={`0${idx + 1}`}
-                            category={filteredPhotos[idx].category || "MILESTONE"}
-                            index={idx}
-                            className="w-full aspect-[4/3] lg:aspect-auto lg:h-[310px]"
-                            onClick={() => setSelectedAlbum(filteredPhotos[idx])}
-                            onMouseEnter={() => setGalleryCursorHovered(true)}
-                            onMouseLeave={() => setGalleryCursorHovered(false)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Remaining albums if more than 6 */}
-                    {filteredPhotos.length > 6 && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch relative">
-                        {filteredPhotos.slice(6).map((photo, idx) => (
-                          <div key={idx + 6} className="relative z-10">
-                            <EditorialGalleryItem
-                              photo={photo}
-                              num={String(idx + 7).padStart(2, '0')}
-                              category={photo.category || "GALLERY"}
-                              index={idx + 6}
-                              className="w-full aspect-[4/3] lg:aspect-auto lg:h-[310px]"
-                              onClick={() => setSelectedAlbum(photo)}
-                              onMouseEnter={() => setGalleryCursorHovered(true)}
-                              onMouseLeave={() => setGalleryCursorHovered(false)}
+                    {/* Dynamic Main Folder Tabs with Live Cover Thumbnails */}
+                    {filteredPhotos.map((albumTab, tIdx) => {
+                      const isActive = activeAlbumTab === albumTab.id
+                      const accent = albumTab.color || '#00A6FF'
+                      const miniCover =
+                        albumTab.cover_image ||
+                        albumTab.cover ||
+                        albumTab.src ||
+                        (albumTab.photos && albumTab.photos[0]?.src) ||
+                        getSafeFallbackPhoto(tIdx)
+                      return (
+                        <button
+                          key={albumTab.id}
+                          type="button"
+                          onClick={() => handleSelectAlbumTab(albumTab.id)}
+                          className={`relative shrink-0 pl-2 pr-3.5 sm:pr-4 py-1.5 rounded-xl sm:rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                            isActive
+                              ? 'text-white'
+                              : 'text-text-secondary dark:text-slate-300 hover:text-text-primary dark:hover:text-white'
+                          }`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="careersAlbumTabPill"
+                              transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                              className="absolute inset-0 rounded-xl sm:rounded-full shadow-lg"
+                              style={{
+                                background: `linear-gradient(135deg, ${accent}, #00A6FF)`,
+                                boxShadow: `0 6px 24px ${accent}55`
+                              }}
                             />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch relative">
-                    {/* Dynamic grid for less than 6 albums */}
-                    {filteredPhotos.map((photo, idx) => (
-                      <div key={idx} className="relative z-10">
-                        <EditorialGalleryItem
-                          photo={photo}
-                          num={`0${idx + 1}`}
-                          category={photo.category || "GALLERY"}
-                          index={idx}
-                          className="w-full aspect-[4/3] lg:aspect-auto lg:h-[350px]"
-                          onClick={() => setSelectedAlbum(photo)}
-                          onMouseEnter={() => setGalleryCursorHovered(true)}
-                          onMouseLeave={() => setGalleryCursorHovered(false)}
-                        />
-                      </div>
-                    ))}
+                          )}
+                          <span className="relative z-10 flex items-center gap-2">
+                            <span className={`w-7 h-7 rounded-full overflow-hidden border-2 shrink-0 ${
+                              isActive ? 'border-white/80' : 'border-slate-200 dark:border-white/15'
+                            }`}>
+                              <img
+                                src={miniCover}
+                                alt=""
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null
+                                  e.currentTarget.src = getSafeFallbackPhoto(tIdx)
+                                }}
+                              />
+                            </span>
+                            <span>{albumTab.title}</span>
+                            {typeof albumTab.photoCount === 'number' && (
+                              <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
+                                isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                              }`}>
+                                {albumTab.photoCount}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      )
+                    })}
                   </div>
-                )}
+                </div>
               </div>
             )}
+
+            {/* ── TAB CONTENT WITH SMOOTH ANIMATED SWITCHING ── */}
+            <AnimatePresence mode="wait">
+              {filteredPhotos.length > 0 && activeAlbumTab === 'all' && (
+                <motion.div
+                  key="all-albums-view"
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7"
+                >
+                  {filteredPhotos.map((albumItem, idx) => {
+                    const coverSrc =
+                      albumItem.cover_image ||
+                      albumItem.cover ||
+                      albumItem.src ||
+                      (albumItem.photos && albumItem.photos[0]?.src) ||
+                      getSafeFallbackPhoto(idx)
+                    const folderCount = albumItem.subfolderCount || (Array.isArray(albumItem.subfolders) ? albumItem.subfolders.length : 0)
+                    const itemCount = albumItem.photoCount ?? (albumItem.photos?.length || 0)
+                    const accent = albumItem.color || '#00A6FF'
+                    const nestedPhotos = collectFolderPhotos(albumItem)
+                    const peekLeft = nestedPhotos[1]?.src || albumItem.subfolders?.[0]?.cover || coverSrc
+                    const peekRight = nestedPhotos[2]?.src || albumItem.subfolders?.[1]?.cover || coverSrc
+
+                    return (
+                      <motion.button
+                        key={albumItem.id || idx}
+                        type="button"
+                        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
+                        whileInView={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: '-30px' }}
+                        whileHover={prefersReducedMotion ? {} : { y: -6 }}
+                        transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.25) }}
+                        onClick={() => handleSelectAlbumTab(albumItem.id)}
+                        onMouseEnter={() => setGalleryCursorHovered(true)}
+                        onMouseLeave={() => setGalleryCursorHovered(false)}
+                        className="group relative text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A6FF] rounded-3xl pt-4 px-2"
+                        aria-label={`Open ${albumItem.title} album`}
+                      >
+                        {/* Fanning Physical Photo Stack Behind Card */}
+                        {(itemCount > 1 || folderCount > 0) && (
+                          <>
+                            <div className="absolute top-1 left-5 right-5 h-32 rounded-2xl overflow-hidden border border-white/40 dark:border-white/15 shadow-md -rotate-3 origin-bottom-left transition-all duration-500 group-hover:-rotate-6 group-hover:-translate-x-2 group-hover:-translate-y-1 opacity-75 pointer-events-none">
+                              <img src={peekLeft} alt="" className="w-full h-full object-cover blur-[0.5px]" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                            </div>
+                            <div className="absolute top-1 left-5 right-5 h-32 rounded-2xl overflow-hidden border border-white/40 dark:border-white/15 shadow-md rotate-3 origin-bottom-right transition-all duration-500 group-hover:rotate-6 group-hover:translate-x-2 group-hover:-translate-y-1 opacity-85 pointer-events-none">
+                              <img src={peekRight} alt="" className="w-full h-full object-cover blur-[0.5px]" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                            </div>
+                          </>
+                        )}
+
+                        {/* Main Frosted Glass Album Card */}
+                        <div className="relative aspect-[4/4.3] w-full rounded-3xl overflow-hidden bg-slate-900 border border-slate-200/80 dark:border-white/15 shadow-[0_14px_35px_rgba(15,23,42,0.12)] dark:shadow-[0_18px_45px_rgba(0,0,0,0.65)] group-hover:shadow-[0_24px_55px_rgba(0,166,255,0.22)] transition-all duration-500">
+                          <img
+                            src={coverSrc}
+                            alt={albumItem.title || 'Album cover'}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null
+                              const fallback = getSafeFallbackPhoto(idx)
+                              if (e.currentTarget.src !== fallback) {
+                                e.currentTarget.src = fallback
+                              }
+                            }}
+                          />
+
+                          {/* Diagonal Shimmer Sweep on Hover */}
+                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
+
+                          {/* Rich Vignette */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20 pointer-events-none" />
+
+                          {/* Top Row: Album Index + Folder Badge */}
+                          <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2 z-10">
+                            <span
+                              className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] font-mono font-bold uppercase tracking-wider border border-white/15 flex items-center gap-1.5"
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: accent }} />
+                              <span>{albumItem.num || String(idx + 1).padStart(2, '0')}</span>
+                              {albumItem.quarter && <span className="text-white/60">· {albumItem.quarter}</span>}
+                            </span>
+
+                            {folderCount > 0 && (
+                              <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] font-mono font-semibold border border-white/15 flex items-center gap-1">
+                                <Folder size={11} style={{ color: accent }} />
+                                <span>{folderCount} {folderCount === 1 ? 'Folder' : 'Folders'}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Bottom Floating Frosted Glass Nameplate */}
+                          <div className="absolute bottom-3 inset-x-3 p-3.5 rounded-2xl bg-black/45 backdrop-blur-xl border border-white/15 flex items-end justify-between gap-3 z-10 transition-transform duration-300 group-hover:-translate-y-0.5">
+                            <div className="min-w-0">
+                              <div className="text-[10px] font-mono uppercase tracking-widest font-bold mb-0.5" style={{ color: accent }}>
+                                {albumItem.category || albumItem.tag || 'CULTURE ALBUM'}
+                              </div>
+                              <h3 className="text-base sm:text-lg font-extrabold text-white tracking-tight truncate leading-snug">
+                                {albumItem.title}
+                              </h3>
+                              <p className="text-[11px] text-white/75 font-mono mt-0.5">
+                                {folderCount > 0
+                                  ? `${folderCount} ${folderCount === 1 ? 'folder' : 'folders'} · ${itemCount} moments`
+                                  : `${itemCount} captured moments`}
+                              </p>
+                            </div>
+
+                            <div
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 border border-white/25 bg-white/10 group-hover:scale-110 transition-all duration-300"
+                              style={{ boxShadow: `0 0 20px ${accent}40` }}
+                            >
+                              <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            </div>
+                          </div>
+
+                          {/* Bottom Accent Border Glow */}
+                          <div
+                            className="absolute bottom-0 inset-x-0 h-[3px] opacity-60 group-hover:opacity-100 transition-opacity"
+                            style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
+                          />
+                        </div>
+                      </motion.button>
+                    )
+                  })}
+                </motion.div>
+              )}
+
+              {/* ── VIEW 2: SPECIFIC FOLDER TAB SELECTED — CINEMATIC HERO + BENTO MOSAIC ── */}
+              {filteredPhotos.length > 0 && activeAlbumTab !== 'all' && activeTabFolder && (
+                <motion.div
+                  key={`tab-view-${activeTabFolder.id}`}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                  className="space-y-9"
+                >
+                  {/* Cinematic Blurred-Cover Hero Banner */}
+                  <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-white/15 bg-slate-950 text-white shadow-2xl">
+                    {/* Soft Blurred Cover Backdrop */}
+                    <img
+                      src={activeTabFolder.cover_image || activeTabFolder.cover || activeTabFolder.src || '/pk2.jpeg'}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-35 pointer-events-none"
+                      onError={(e) => { e.currentTarget.style.display = 'none' }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/60 pointer-events-none" />
+
+                    <div className="relative z-10 p-5 sm:p-7 lg:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                      <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shrink-0 border-2 border-white/20 shadow-2xl">
+                          <img
+                            src={activeTabFolder.cover_image || activeTabFolder.cover || activeTabFolder.src || '/pk2.jpeg'}
+                            alt={activeTabFolder.title}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = '/pk2.jpeg'
+                            }}
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          {/* Breadcrumb Pills */}
+                          <div className="flex items-center flex-wrap gap-1.5 text-xs mb-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (activeSubfolderPath.length > 0) {
+                                  setActiveSubfolderPath((prev) => prev.slice(0, -1))
+                                } else {
+                                  handleSelectAlbumTab('all')
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors cursor-pointer mr-1"
+                            >
+                              <ArrowLeft size={12} />
+                              <span>{activeSubfolderPath.length > 0 ? 'Back' : 'All Albums'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setActiveSubfolderPath([])}
+                              className={`font-semibold cursor-pointer ${
+                                activeSubfolderPath.length === 0 ? 'text-[#00E5FF]' : 'text-white/75 hover:text-white'
+                              }`}
+                            >
+                              {activeMainAlbum.title}
+                            </button>
+
+                            {activeSubfolderPath.map((subId, sIdx) => {
+                              let node = activeMainAlbum
+                              for (let i = 0; i <= sIdx; i++) {
+                                node = (node?.subfolders || []).find((s) => s.id === activeSubfolderPath[i])
+                              }
+                              if (!node) return null
+                              const isLast = sIdx === activeSubfolderPath.length - 1
+                              return (
+                                <React.Fragment key={subId}>
+                                  <ChevronRight size={13} className="text-white/40" />
+                                  <button
+                                    type="button"
+                                    onClick={() => !isLast && setActiveSubfolderPath((prev) => prev.slice(0, sIdx + 1))}
+                                    className={isLast ? 'font-semibold text-[#00E5FF] cursor-default' : 'text-white/75 hover:text-white cursor-pointer'}
+                                  >
+                                    {node.title}
+                                  </button>
+                                </React.Fragment>
+                              )
+                            })}
+                          </div>
+
+                          <h3 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight truncate">
+                            {activeTabFolder.title}
+                          </h3>
+                          {(activeTabFolder.desc || activeTabFolder.description) && (
+                            <p className="text-xs sm:text-sm text-white/75 line-clamp-2 mt-1 max-w-2xl">
+                              {activeTabFolder.desc || activeTabFolder.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        {activeTabSubfolders.length > 0 && (
+                          <span className="px-3.5 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-mono font-bold text-white flex items-center gap-1.5">
+                            <Folder size={13} className="text-[#00E5FF]" />
+                            {activeTabSubfolders.length} {activeTabSubfolders.length === 1 ? 'Folder' : 'Folders'}
+                          </span>
+                        )}
+                        <span
+                          className="px-3.5 py-2 rounded-full backdrop-blur-md border border-white/20 text-xs font-mono font-bold text-white flex items-center gap-1.5"
+                          style={{ backgroundColor: `${activeTabFolder.color || '#00A6FF'}35` }}
+                        >
+                          <Images size={13} />
+                          {activeTabPhotos.length} {activeTabPhotos.length === 1 ? 'Moment' : 'Moments'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sub-folders Fanned Cards inside Selected Tab */}
+                  {activeTabSubfolders.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <Folder size={15} className="text-[#00A6FF]" />
+                          <h4 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-text-secondary dark:text-slate-300">
+                            Inside {activeTabFolder.title} — Folders ({activeTabSubfolders.length})
+                          </h4>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                        {activeTabSubfolders.map((sub, sIdx) => {
+                          const subCover = sub.cover_image || sub.cover || sub.src || getSafeFallbackPhoto(sIdx)
+                          const subAccent = sub.color || activeTabFolder.color || '#00A6FF'
+                          return (
+                            <motion.button
+                              key={sub.id || sIdx}
+                              type="button"
+                              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                              whileHover={prefersReducedMotion ? {} : { y: -4 }}
+                              transition={{ duration: 0.25, delay: Math.min(sIdx * 0.04, 0.2) }}
+                              onClick={() => setActiveSubfolderPath((prev) => [...prev, sub.id])}
+                              className="group relative text-left cursor-pointer focus:outline-none pt-2 px-1"
+                            >
+                              <div className="absolute top-0 inset-x-4 h-20 rounded-2xl bg-slate-200/80 dark:bg-white/[0.07] border border-slate-300/60 dark:border-white/10 -rotate-2 group-hover:-rotate-4 transition-transform duration-300 pointer-events-none" />
+                              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/80 dark:border-white/15 shadow-md group-hover:shadow-xl transition-all duration-300">
+                                <img
+                                  src={subCover}
+                                  alt={sub.title}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null
+                                    e.currentTarget.src = getSafeFallbackPhoto(sIdx)
+                                  }}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                                <div className="absolute bottom-2.5 inset-x-2.5 p-2.5 rounded-xl bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <h4 className="text-xs sm:text-sm font-bold text-white truncate">{sub.title}</h4>
+                                    <p className="text-[10px] font-mono text-white/75">
+                                      {sub.subfolderCount > 0
+                                        ? `${sub.subfolderCount} folders · ${sub.photoCount || 0} photos`
+                                        : `${sub.photoCount || 0} photos`}
+                                    </p>
+                                  </div>
+                                  <span
+                                    className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-white shrink-0 group-hover:scale-110 transition-transform"
+                                    style={{ borderColor: `${subAccent}60`, borderWidth: '1px' }}
+                                  >
+                                    <ArrowUpRight size={13} />
+                                  </span>
+                                </div>
+                              </div>
+                            </motion.button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Editorial 12-Col Bento Mosaic Photo Grid (Gapless Cycle) */}
+                  {activeTabPhotos.length > 0 && (
+                    <div>
+                      {activeTabSubfolders.length > 0 && (
+                        <div className="flex items-center gap-2 mb-4">
+                          <Images size={15} className="text-[#00A6FF]" />
+                          <h4 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-text-secondary dark:text-slate-300">
+                            Memories &amp; Photos ({activeTabPhotos.length})
+                          </h4>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 auto-rows-[135px] sm:auto-rows-[155px] lg:auto-rows-[170px] grid-flow-dense gap-2.5 sm:gap-3.5">
+                        {activeTabPhotos.map((photo, pIdx) => {
+                          const total = activeTabPhotos.length
+                          let spanClass = 'col-span-1 sm:col-span-2 lg:col-span-4 row-span-1'
+                          if (total === 1) {
+                            spanClass = 'col-span-2 sm:col-span-6 lg:col-span-8 lg:col-start-3 row-span-2'
+                          } else if (total === 2) {
+                            spanClass = 'col-span-1 sm:col-span-3 lg:col-span-6 row-span-2'
+                          } else if (total === 3) {
+                            spanClass = pIdx === 0
+                              ? 'col-span-2 sm:col-span-6 lg:col-span-6 row-span-2'
+                              : 'col-span-1 sm:col-span-3 lg:col-span-6 row-span-1'
+                          } else {
+                            const mod = pIdx % 7
+                            if (mod === 0) spanClass = 'col-span-2 sm:col-span-4 lg:col-span-6 row-span-2'
+                            else if (mod === 1) spanClass = 'col-span-1 sm:col-span-2 lg:col-span-3 row-span-2'
+                            else if (mod === 2 || mod === 3) spanClass = 'col-span-1 sm:col-span-3 lg:col-span-3 row-span-1'
+                            else if (mod === 4) spanClass = 'col-span-2 sm:col-span-3 lg:col-span-5 row-span-1'
+                            else if (mod === 5) spanClass = 'col-span-1 sm:col-span-3 lg:col-span-4 row-span-1'
+                            else spanClass = 'col-span-1 sm:col-span-3 lg:col-span-3 row-span-1'
+                          }
+
+                          return (
+                            <motion.div
+                              key={photo.id || pIdx}
+                              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
+                              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                              transition={{ duration: 0.25, delay: Math.min(pIdx * 0.02, 0.25) }}
+                              onClick={() => {
+                                setSelectedAlbum({
+                                  ...activeTabFolder,
+                                  photos: activeTabPhotos,
+                                  subfolders: []
+                                })
+                                setSelectedAlbumPhotoIndex(pIdx)
+                              }}
+                              className={`group relative rounded-2xl overflow-hidden cursor-pointer bg-slate-200 dark:bg-slate-900 border border-slate-200/70 dark:border-white/10 shadow-sm hover:shadow-2xl transition-all duration-300 ${spanClass}`}
+                            >
+                              <img
+                                src={photo.src || getSafeFallbackPhoto(pIdx)}
+                                alt={photo.title || `Photo ${pIdx + 1}`}
+                                loading="lazy"
+                                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null
+                                  e.currentTarget.src = getSafeFallbackPhoto(pIdx)
+                                }}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                              <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                <span className="px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-md text-white/90 text-[10px] font-mono font-bold border border-white/15">
+                                  #{String(pIdx + 1).padStart(2, '0')}
+                                </span>
+                                <span className="w-7 h-7 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center">
+                                  <Maximize2 size={12} />
+                                </span>
+                              </div>
+
+                              {(photo.title || photo.caption) && (
+                                <div className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200">
+                                  {photo.title && (
+                                    <p className="text-white text-xs sm:text-sm font-bold truncate drop-shadow">
+                                      {photo.title}
+                                    </p>
+                                  )}
+                                  {photo.caption && (
+                                    <p className="text-white/75 text-[11px] line-clamp-1 mt-0.5">
+                                      {photo.caption}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </motion.div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
           </div>
 
@@ -2394,7 +2889,11 @@ function Careers() {
           {selectedAlbum && (
             <AlbumModal
               album={selectedAlbum}
-              onClose={() => setSelectedAlbum(null)}
+              initialPhotoIndex={selectedAlbumPhotoIndex}
+              onClose={() => {
+                setSelectedAlbum(null)
+                setSelectedAlbumPhotoIndex(null)
+              }}
             />
           )}
         </AnimatePresence>

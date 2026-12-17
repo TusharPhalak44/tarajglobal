@@ -3,8 +3,13 @@ import slugify from 'slugify'
 import { analyzeSEO } from '../../helpers/seoAnalyzer.js'
 import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import { formatAuthorName } from '../../utils/authorFormatter.js'
 import { invalidateBlogCache } from '../../services/blogSeoRenderer.js'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const MEDIA_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/media')
 
 // Helper function to calculate reading time
 export const calculateReadingTime = (content) => {
@@ -20,9 +25,8 @@ export const saveImageIfBase64 = (imageData) => {
   if (!imageData.startsWith('data:image/')) return imageData
 
   try {
-    const uploadDir = 'uploads/media'
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
+    if (!fs.existsSync(MEDIA_UPLOAD_DIR)) {
+      fs.mkdirSync(MEDIA_UPLOAD_DIR, { recursive: true })
     }
 
     const matches = imageData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/)
@@ -33,7 +37,7 @@ export const saveImageIfBase64 = (imageData) => {
     const ext = mimeType.split('/')[1] || 'png'
     const cleanExt = ext === 'jpeg' ? 'jpg' : ext.split('+')[0]
     const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}.${cleanExt}`
-    const filePath = path.join(uploadDir, filename)
+    const filePath = path.join(MEDIA_UPLOAD_DIR, filename)
 
     fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'))
     return `/uploads/media/${filename}`

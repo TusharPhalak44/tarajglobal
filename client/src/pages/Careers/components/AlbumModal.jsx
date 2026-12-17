@@ -4,13 +4,13 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Maximize2,
   Grid,
   ArrowLeft,
-  Camera
+  Camera,
+  Folder,
+  Images
 } from 'lucide-react'
 
-// Resilient fallback culture images to ensure photographs are always crisp and available
 const FALLBACK_CULTURE_PHOTOS = [
   '/pk2.jpeg',
   '/pk.jpeg',
@@ -24,100 +24,131 @@ const getSafeFallbackPhoto = (idx = 0) => {
   return FALLBACK_CULTURE_PHOTOS[Math.abs(idx) % FALLBACK_CULTURE_PHOTOS.length]
 }
 
-export const AlbumModal = ({ album, onClose }) => {
-  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(null)
+export const AlbumModal = ({ album, initialPhotoIndex = null, onClose }) => {
+  const [folderStack, setFolderStack] = useState([])
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(initialPhotoIndex)
   const scrollContainerRef = useRef(null)
-  const isDraggingRef = useRef(false)
-  const startYRef = useRef(0)
-  const startScrollTopRef = useRef(0)
-  const hasDraggedRef = useRef(false)
+  const touchStartXRef = useRef(null)
   const lastWheelTimeRef = useRef(0)
 
-  // Reset internal states when active album changes
+  // Reset folder stack whenever root album changes
   useEffect(() => {
-    setSelectedPhotoIndex(null)
+    if (album) {
+      setFolderStack([album])
+      setSelectedPhotoIndex(initialPhotoIndex)
+    } else {
+      setFolderStack([])
+      setSelectedPhotoIndex(null)
+    }
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0
     }
-  }, [album?.id])
+  }, [album, initialPhotoIndex])
 
-  // Ensure album always has at least one valid displayable photo
-  const rawPhotos = !album
-    ? []
-    : Array.isArray(album.photos) && album.photos.length > 0
-      ? album.photos
-      : [
+  const activeFolder =
+    folderStack.length > 0 ? folderStack[folderStack.length - 1] : album
+
+  const subfolders = Array.isArray(activeFolder?.subfolders)
+    ? activeFolder.subfolders
+    : []
+
+  const directPhotos = Array.isArray(activeFolder?.photos)
+    ? activeFolder.photos
+    : []
+
+  // Only synthesize a cover fallback photo if this folder has neither photos nor subfolders
+  const photos =
+    directPhotos.length > 0
+      ? directPhotos
+      : subfolders.length === 0 && activeFolder
+      ? [
           {
-            id: `${album.id || 'album'}-cover`,
-            src: album.cover || album.src || '/pk2.jpeg',
-            title: album.title || 'Life at Taraj Global',
-            caption: album.desc || album.description || 'Moments and memories at Taraj Global',
-            tag: album.category || album.tag || 'Culture',
-            date: album.quarter || ''
+            id: `${activeFolder.id || 'album'}-cover`,
+            src: activeFolder.cover_image || activeFolder.cover || activeFolder.src || '/pk2.jpeg',
+            title: activeFolder.title || 'Life at Taraj Global',
+            caption: activeFolder.desc || activeFolder.description || 'Moments and memories at Taraj Global',
+            tag: activeFolder.category || activeFolder.tag || 'Culture',
+            date: activeFolder.quarter || ''
           }
         ]
+      : []
 
-  const photos = rawPhotos
-  const filteredPhotos = photos
-
-  // Safe image error handler to prevent infinite loops, blank screen flickering, and freeze
-  const handleImageError = (e, index = 0) => {
-    e.target.onerror = null // Stop further error triggering immediately
-    const fallbackSrc = getSafeFallbackPhoto(index)
-    if (e.target.src !== fallbackSrc) {
-      e.target.src = fallbackSrc
+  const openSubfolder = (sub) => {
+    setSelectedPhotoIndex(null)
+    setFolderStack((prev) => [...prev, sub])
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0
     }
   }
 
-  // Mouse wheel scrolling anywhere in the modal
-  const handleModalWheel = (e) => {
-    // If fullscreen lightbox is open, scroll through photos in lightbox
+  const handleBack = () => {
     if (selectedPhotoIndex !== null) {
+      if (initialPhotoIndex !== null && folderStack.length <= 1) {
+        onClose()
+      } else {
+        setSelectedPhotoIndex(null)
+      }
+      return
+    }
+    if (folderStack.length > 1) {
+      setFolderStack((prev) => prev.slice(0, -1))
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = 0
+      }
+    } else {
+      onClose()
+    }
+  }
+
+  const jumpToBreadcrumb = (index) => {
+    setSelectedPhotoIndex(null)
+    setFolderStack((prev) => prev.slice(0, index + 1))
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0
+    }
+  }
+
+  const handleImageError = (e, index = 0) => {
+    e.currentTarget.onerror = null
+    const fallbackSrc = getSafeFallbackPhoto(index)
+    if (e.currentTarget.src !== fallbackSrc) {
+      e.currentTarget.src = fallbackSrc
+    }
+  }
+
+  // Mouse wheel navigation in fullscreen lightbox
+  const handleModalWheel = (e) => {
+    if (selectedPhotoIndex !== null && photos.length > 1) {
       const now = Date.now()
       if (now - lastWheelTimeRef.current > 180) {
         lastWheelTimeRef.current = now
         if (e.deltaY > 15) {
-          setSelectedPhotoIndex((prev) => (prev + 1) % filteredPhotos.length)
+          setSelectedPhotoIndex((prev) => (prev + 1) % photos.length)
         } else if (e.deltaY < -15) {
-          setSelectedPhotoIndex((prev) => (prev - 1 + filteredPhotos.length) % filteredPhotos.length)
+          setSelectedPhotoIndex((prev) => (prev - 1 + photos.length) % photos.length)
         }
       }
-      return
-    }
-
-    // When in gallery grid view, scroll the photo gallery smoothly with mouse wheel
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({
-        top: e.deltaY,
-        behavior: 'auto'
-      })
     }
   }
 
-  // Mouse drag / swipe to scroll
-  const handleMouseDown = (e) => {
-    if (selectedPhotoIndex !== null) return
-    if (e.button !== 0) return // Only primary left-click
-    isDraggingRef.current = true
-    hasDraggedRef.current = false
-    startYRef.current = e.clientY
-    startScrollTopRef.current = scrollContainerRef.current ? scrollContainerRef.current.scrollTop : 0
+  // Touch swipe navigation on mobile in fullscreen viewer
+  const handleTouchStart = (e) => {
+    touchStartXRef.current = e.touches?.[0]?.clientX ?? null
   }
 
-  const handleMouseMove = (e) => {
-    if (!isDraggingRef.current || !scrollContainerRef.current) return
-    const deltaY = e.clientY - startYRef.current
-    if (Math.abs(deltaY) > 5) {
-      hasDraggedRef.current = true
+  const handleTouchEnd = (e) => {
+    if (touchStartXRef.current === null || photos.length <= 1) return
+    const endX = e.changedTouches?.[0]?.clientX ?? null
+    if (endX === null) return
+    const diff = endX - touchStartXRef.current
+    touchStartXRef.current = null
+    if (Math.abs(diff) > 45) {
+      if (diff < 0) {
+        setSelectedPhotoIndex((prev) => (prev + 1) % photos.length)
+      } else {
+        setSelectedPhotoIndex((prev) => (prev - 1 + photos.length) % photos.length)
+      }
     }
-    scrollContainerRef.current.scrollTop = startScrollTopRef.current - deltaY
-  }
-
-  const handleMouseUp = () => {
-    isDraggingRef.current = false
-    setTimeout(() => {
-      hasDraggedRef.current = false
-    }, 60)
   }
 
   // Keyboard navigation
@@ -125,33 +156,20 @@ export const AlbumModal = ({ album, onClose }) => {
     if (!album) return
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        if (selectedPhotoIndex !== null) {
-          setSelectedPhotoIndex(null)
-        } else {
-          onClose()
-        }
+        handleBack()
       }
-      if (selectedPhotoIndex !== null) {
+      if (selectedPhotoIndex !== null && photos.length > 0) {
         if (e.key === 'ArrowRight') {
-          setSelectedPhotoIndex((prev) => (prev + 1) % filteredPhotos.length)
+          setSelectedPhotoIndex((prev) => (prev + 1) % photos.length)
         }
         if (e.key === 'ArrowLeft') {
-          setSelectedPhotoIndex((prev) => (prev - 1 + filteredPhotos.length) % filteredPhotos.length)
-        }
-      } else {
-        // Grid keyboard scrolling
-        if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-          if (scrollContainerRef.current) scrollContainerRef.current.scrollBy({ top: 220, behavior: 'smooth' })
-        }
-        if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-          if (scrollContainerRef.current) scrollContainerRef.current.scrollBy({ top: -220, behavior: 'smooth' })
+          setSelectedPhotoIndex((prev) => (prev - 1 + photos.length) % photos.length)
         }
       }
     }
-
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [album, selectedPhotoIndex, filteredPhotos, onClose])
+  })
 
   // Prevent background body scrolling when modal is open
   useEffect(() => {
@@ -163,14 +181,13 @@ export const AlbumModal = ({ album, onClose }) => {
     }
   }, [album])
 
-  if (!album) return null
+  if (!album || !activeFolder) return null
 
   const currentPhoto =
-    selectedPhotoIndex !== null ? filteredPhotos[selectedPhotoIndex] : null
+    selectedPhotoIndex !== null ? photos[selectedPhotoIndex] : null
 
   return (
     <>
-      {/* Ensure scrollbar is invisible across all browsers while mouse wheel scrolling works 100% */}
       <style>{`
         .hide-modal-scrollbar::-webkit-scrollbar {
           display: none !important;
@@ -187,305 +204,318 @@ export const AlbumModal = ({ album, onClose }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
-        className="fixed inset-0 z-[999] bg-background dark:bg-[#07090E]/95 backdrop-blur-2xl flex flex-col overflow-hidden text-text-primary dark:text-white select-none"
-        onClick={onClose}
+        transition={{ duration: 0.2 }}
+        className="fixed inset-0 z-[999] bg-white dark:bg-[#0E1117] flex flex-col overflow-hidden text-slate-900 dark:text-white select-none"
         onWheel={handleModalWheel}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
       >
-        {/* ── TOP STICKY HEADER ── */}
-        <div
-          className="shrink-0 z-20 px-4 sm:px-6 lg:px-8 py-3.5 border-b border-border dark:border-white/10 bg-surface dark:bg-[#0B0F19]/95 backdrop-blur-xl flex items-center justify-between gap-4 cursor-default"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Left: Back Button & Active Album Title */}
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        {/* ── GOOGLE PHOTOS STYLE TOP APP BAR ── */}
+        <div className="shrink-0 z-20 px-3 sm:px-6 py-3 border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#131720]/95 backdrop-blur-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
-              onClick={onClose}
-              className="inline-flex items-center gap-2 bg-surface/90 dark:bg-white/10 hover:bg-white/20 text-text-accent dark:text-white text-xs font-mono font-medium transition-all hover:scale-102 cursor-pointer border border-border dark:border-white/15 shrink-0 shadow-sm"
+              onClick={handleBack}
+              className="w-10 h-10 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-colors shrink-0 cursor-pointer"
+              aria-label={folderStack.length > 1 ? 'Back to parent folder' : 'Close album'}
             >
-              <ArrowLeft size={14} />
-              <span className="hidden sm:inline">Back to Careers</span>
+              <ArrowLeft size={20} />
             </button>
 
-            <div className="h-5 w-[1px] bg-white/20 hidden sm:block shrink-0" />
-
-            <div className="min-w-0 flex items-center gap-2.5">
-              <span
-                className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider shrink-0"
-                style={{
-                  backgroundColor: `${album.color || '#00A6FF'}20`,
-                  color: album.color || '#00A6FF',
-                  border: `1px solid ${album.color || '#00A6FF'}40`
-                }}
-              >
-                {album.category || album.tag}
-              </span>
-
-              <h2 className="text-sm sm:text-base lg:text-lg font-bold text-text-primary dark:text-white tracking-tight truncate">
-                {album.title}
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                {activeFolder.title}
               </h2>
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 overflow-x-auto hide-modal-scrollbar">
+                {folderStack.map((crumb, idx) => {
+                  const isLast = idx === folderStack.length - 1
+                  return (
+                    <React.Fragment key={crumb.id || idx}>
+                      {idx > 0 && <ChevronRight size={12} className="shrink-0 opacity-60" />}
+                      <button
+                        type="button"
+                        onClick={() => !isLast && jumpToBreadcrumb(idx)}
+                        className={`truncate max-w-[140px] ${
+                          isLast
+                            ? 'font-semibold text-[#00A6FF] cursor-default'
+                            : 'hover:text-slate-900 dark:hover:text-white cursor-pointer'
+                        }`}
+                      >
+                        {crumb.title}
+                      </button>
+                    </React.Fragment>
+                  )
+                })}
+                <span className="opacity-50 mx-1">·</span>
+                <span className="shrink-0">
+                  {subfolders.length > 0
+                    ? `${subfolders.length} ${subfolders.length === 1 ? 'folder' : 'folders'} · ${activeFolder.photoCount ?? photos.length} items`
+                    : `${photos.length} ${photos.length === 1 ? 'item' : 'items'}`}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Right: Photo Counter & Close Button */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {/* Photo Counter Pill */}
-            <div className="flex items-center gap-1.5 bg-surface/80 dark:bg-white/5 border border-border dark:border-white/10 text-xs font-mono text-text-secondary dark:text-white/80">
-              <Camera size={13} style={{ color: album.color || '#00A6FF' }} />
-              <span className="font-bold text-text-primary dark:text-white">{filteredPhotos.length}</span>
-              <span className="text-text-secondary dark:text-white/60">Photos</span>
-            </div>
-
-            {/* Close Modal Button */}
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-9 h-9 rounded-full bg-surface/90 dark:bg-white/10 hover:bg-white/20 border border-border dark:border-white/20 text-text-accent dark:text-white flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
-              aria-label="Close album"
-            >
-              <X size={18} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            aria-label="Close gallery"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        {/* ── SCROLLABLE ALBUM BODY (FULL WIDTH SCROLL CONTAINER FOR MOUSE WHEEL & DRAG) ── */}
+        {/* ── SCROLLABLE GOOGLE PHOTOS CONTENT ── */}
         <div
           ref={scrollContainerRef}
           tabIndex={0}
-          className="flex-1 w-full overflow-y-auto overflow-x-hidden hide-modal-scrollbar cursor-default focus:outline-none"
-          style={{
-            WebkitOverflowScrolling: 'touch',
-            overscrollBehavior: 'contain'
-          }}
-          onClick={(e) => e.stopPropagation()}
+          className="flex-1 w-full overflow-y-auto overflow-x-hidden hide-modal-scrollbar focus:outline-none"
+          style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}
         >
-          <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            {/* ── PHOTO GALLERY GRID (ALL 20-25 PHOTOS VISIBLE) ── */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-4.5">
-              {filteredPhotos.map((photo, idx) => (
-                <motion.div
-                  key={photo.id || idx}
-                  layout
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: Math.min(idx * 0.025, 0.25) }}
-                  className="group relative rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer bg-surface dark:bg-slate-900 border border-border dark:border-white/10 hover:border-border/80 dark:border-white/35 shadow-md hover:shadow-2xl transition-all duration-300 aspect-[4/3] flex flex-col justify-end select-none"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    // Don't open lightbox if the user was dragging to scroll
-                    if (hasDraggedRef.current) return
-                    setSelectedPhotoIndex(idx)
-                  }}
-                >
-                  {/* Photo Image */}
-                  <img
-                    src={photo.src || getSafeFallbackPhoto(idx)}
-                    alt={photo.title || 'Album photo'}
-                    loading="lazy"
-                    draggable={false}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-108 pointer-events-none select-none"
-                    onError={(e) => handleImageError(e, idx)}
-                  />
+          <div className="max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-                  {/* Base Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent opacity-65 group-hover:opacity-90 transition-opacity duration-300 pointer-events-none" />
+            {/* Album / Folder Description if present */}
+            {(activeFolder.desc || activeFolder.description) && (
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+                {activeFolder.desc || activeFolder.description}
+              </p>
+            )}
 
-                  {/* Top Photo Number Badge & Zoom Icon */}
-                  <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-10 pointer-events-none">
-                    <span className="font-mono text-[10px] sm:text-[11px] font-bold text-white/75 px-1.5 py-0.5 rounded bg-background dark:bg-black/50 backdrop-blur-xs border border-border dark:border-white/10 group-hover:text-[#00A6FF] transition-colors">
-                      #{String(idx + 1).padStart(2, '0')}
-                    </span>
+            {/* ── SUB-FOLDERS SECTION (GOOGLE PHOTOS ALBUM CARDS) ── */}
+            {subfolders.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <Folder size={16} className="text-[#00A6FF]" />
+                  <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Folders ({subfolders.length})
+                  </h3>
+                </div>
 
-                    <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-background dark:bg-black/60 backdrop-blur-md border border-border dark:border-white/20 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:scale-105 shadow-md">
-                      <Maximize2 size={11} />
-                    </div>
-                  </div>
-
-                  {/* Bottom Caption Overlay */}
-                  <div className="relative z-10 p-2.5 sm:p-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 pointer-events-none">
-                    {photo.tag && (
-                      <span
-                        className="inline-block text-[9px] font-mono font-bold uppercase tracking-wider mb-1 px-1.5 py-0.5 rounded"
-                        style={{
-                          backgroundColor: `${album.color || '#00A6FF'}25`,
-                          color: album.color || '#00A6FF'
-                        }}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+                  {subfolders.map((sub, sIdx) => {
+                    const subCover = sub.cover_image || sub.cover || sub.src || getSafeFallbackPhoto(sIdx)
+                    return (
+                      <motion.button
+                        key={sub.id || sIdx}
+                        type="button"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: Math.min(sIdx * 0.03, 0.2) }}
+                        onClick={() => openSubfolder(sub)}
+                        className="group text-left cursor-pointer focus:outline-none"
                       >
-                        {photo.tag}
-                      </span>
-                    )}
-                    <h3 className="text-xs sm:text-[13px] font-semibold text-text-primary dark:text-white truncate drop-shadow-sm leading-snug">
-                      {photo.title}
+                        <div className="relative aspect-square sm:aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 shadow-sm group-hover:shadow-lg transition-all duration-300">
+                          <img
+                            src={subCover}
+                            alt={sub.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            onError={(e) => handleImageError(e, sIdx)}
+                          />
+                          {sub.subfolderCount > 0 && (
+                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold flex items-center gap-1">
+                              <Folder size={10} />
+                              {sub.subfolderCount}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-2 px-0.5">
+                          <h4 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white truncate group-hover:text-[#00A6FF] transition-colors">
+                            {sub.title}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {sub.subfolderCount > 0
+                              ? `${sub.subfolderCount} folders · ${sub.photoCount || 0} items`
+                              : `${sub.photoCount || 0} items`}
+                          </p>
+                        </div>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ── PHOTOS GRID (GOOGLE PHOTOS MOBILE 3-COL / DESKTOP 5-COL SQUARE GRID) ── */}
+            {photos.length > 0 && (
+              <div>
+                {subfolders.length > 0 && (
+                  <div className="flex items-center gap-2 mb-3">
+                    <Images size={16} className="text-[#00A6FF]" />
+                    <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      Photos ({photos.length})
                     </h3>
-                    {photo.caption && (
-                      <p className="text-[10px] sm:text-[11px] text-text-secondary dark:text-white/70 line-clamp-1 mt-0.5 font-normal">
-                        {photo.caption}
-                      </p>
-                    )}
                   </div>
-                </motion.div>
-              ))}
-            </div>
+                )}
+
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-1 sm:gap-2">
+                  {photos.map((photo, idx) => (
+                    <motion.div
+                      key={photo.id || idx}
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.2, delay: Math.min(idx * 0.015, 0.2) }}
+                      onClick={() => setSelectedPhotoIndex(idx)}
+                      className="group relative aspect-square rounded-md sm:rounded-xl overflow-hidden cursor-pointer bg-slate-100 dark:bg-slate-900"
+                    >
+                      <img
+                        src={photo.src || getSafeFallbackPhoto(idx)}
+                        alt={photo.title || `Photo ${idx + 1}`}
+                        loading="lazy"
+                        draggable={false}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 select-none"
+                        onError={(e) => handleImageError(e, idx)}
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Empty Folder State */}
+            {subfolders.length === 0 && photos.length === 0 && (
+              <div className="py-16 text-center text-slate-500 dark:text-slate-400">
+                <Camera size={36} className="mx-auto mb-3 opacity-40" />
+                <p className="text-sm font-medium">No photos in this folder yet.</p>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* ── HIGH-RESOLUTION FULLSCREEN LIGHTBOX (MOUSE WHEEL NAVIGATES NEXT / PREV) ── */}
+        {/* ── GOOGLE PHOTOS FULLSCREEN LIGHTBOX VIEWER (TOUCH SWIPE + WHEEL + KEYS) ── */}
         <AnimatePresence>
           {currentPhoto && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[1000] bg-background dark:bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-3 sm:p-5 lg:p-6"
-              onClick={() => setSelectedPhotoIndex(null)}
+              className="fixed inset-0 z-[1000] bg-black text-white flex flex-col justify-between p-3 sm:p-5"
+              onClick={handleBack}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
             >
-              {/* Top Lightbox Bar */}
+              {/* Top Viewer Bar */}
               <div
                 className="flex items-center justify-between gap-4 z-20"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className="text-xs font-mono font-bold uppercase shrink-0"
-                    style={{
-                      backgroundColor: `${album.color || '#00A6FF'}20`,
-                      color: album.color || '#00A6FF',
-                      border: `1px solid ${album.color || '#00A6FF'}40`
-                    }}
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Back"
                   >
-                    {currentPhoto.tag || album.category}
-                  </span>
-                  <span className="text-xs font-mono text-text-secondary dark:text-white/70 truncate">
-                    Photo {selectedPhotoIndex + 1} of {filteredPhotos.length}
+                    <ArrowLeft size={18} />
+                  </button>
+                  <span className="text-xs sm:text-sm font-medium text-white/80 truncate">
+                    {selectedPhotoIndex + 1} / {photos.length}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* Return to Grid */}
+                <div className="flex items-center gap-2">
+                  {initialPhotoIndex === null && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPhotoIndex(null)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer"
+                    >
+                      <Grid size={13} />
+                      <span className="hidden sm:inline">Grid</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setSelectedPhotoIndex(null)}
-                    className="inline-flex items-center gap-1.5 bg-surface/90 dark:bg-white/10 hover:bg-white/20 border border-border dark:border-white/20 text-text-primary dark:text-white text-xs font-mono transition-all hover:scale-102 cursor-pointer"
-                  >
-                    <Grid size={13} />
-                    <span className="hidden sm:inline">Grid View</span>
-                  </button>
-
-                  {/* Close Lightbox */}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPhotoIndex(null)}
-                    className="w-9 h-9 rounded-full bg-surface/90 dark:bg-white/10 hover:bg-white/20 border border-border dark:border-white/20 text-text-primary dark:text-white flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
-                    aria-label="Close photo"
+                    onClick={handleBack}
+                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+                    aria-label="Close viewer"
                   >
                     <X size={18} />
                   </button>
                 </div>
               </div>
 
-              {/* Main Center Image Stage */}
+              {/* Center Photo Stage */}
               <div
-                className="relative flex-1 flex items-center justify-center my-3 sm:my-4 overflow-hidden"
+                className="relative flex-1 flex items-center justify-center my-2 sm:my-4 overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* Previous Arrow */}
-                {filteredPhotos.length > 1 && (
+                {photos.length > 1 && (
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setSelectedPhotoIndex(
-                        (selectedPhotoIndex - 1 + filteredPhotos.length) % filteredPhotos.length
-                      )
-                    }}
-                    className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-background dark:bg-black/60 hover:bg-background dark:bg-black/90 border border-border dark:border-white/20 text-white flex items-center justify-center backdrop-blur-md transition-all duration-200 hover:scale-110 cursor-pointer shadow-2xl"
+                    onClick={() =>
+                      setSelectedPhotoIndex((selectedPhotoIndex - 1 + photos.length) % photos.length)
+                    }
+                    className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 text-white items-center justify-center transition-all cursor-pointer"
                     aria-label="Previous photo"
                   >
-                    <ChevronLeft size={24} />
+                    <ChevronLeft size={22} />
                   </button>
                 )}
 
-                {/* Active High-Res Photo */}
                 <motion.div
                   key={currentPhoto.id || selectedPhotoIndex}
-                  initial={{ opacity: 0, scale: 0.96 }}
+                  initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.25 }}
-                  className="max-h-[66vh] max-w-full flex items-center justify-center"
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.2 }}
+                  className="max-h-[70vh] max-w-full flex items-center justify-center"
                 >
                   <img
                     src={currentPhoto.src || getSafeFallbackPhoto(selectedPhotoIndex)}
                     alt={currentPhoto.title || 'Album photo'}
                     draggable={false}
-                    className="max-h-[66vh] max-w-full w-auto object-contain rounded-xl shadow-2xl select-none"
+                    className="max-h-[70vh] max-w-full w-auto object-contain rounded-lg select-none"
                     onError={(e) => handleImageError(e, selectedPhotoIndex)}
                   />
                 </motion.div>
 
-                {/* Next Arrow */}
-                {filteredPhotos.length > 1 && (
+                {photos.length > 1 && (
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setSelectedPhotoIndex(
-                        (selectedPhotoIndex + 1) % filteredPhotos.length
-                      )
-                    }}
-                    className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-background dark:bg-black/60 hover:bg-background dark:bg-black/90 border border-border dark:border-white/20 text-white flex items-center justify-center backdrop-blur-md transition-all duration-200 hover:scale-110 cursor-pointer shadow-2xl"
+                    onClick={() => setSelectedPhotoIndex((selectedPhotoIndex + 1) % photos.length)}
+                    className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 text-white items-center justify-center transition-all cursor-pointer"
                     aria-label="Next photo"
                   >
-                    <ChevronRight size={24} />
+                    <ChevronRight size={22} />
                   </button>
                 )}
               </div>
 
-              {/* Bottom Caption & Thumbnail Filmstrip */}
+              {/* Bottom Caption & Filmstrip */}
               <div
-                className="z-20 bg-background dark:bg-black/70 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-border dark:border-white/10 max-w-4xl mx-auto w-full"
+                className="z-20 bg-white/10 backdrop-blur-md p-2.5 sm:p-3.5 rounded-2xl border border-white/10 max-w-4xl mx-auto w-full"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between gap-4 mb-2.5">
-                  <div className="min-w-0">
-                    <h4 className="text-sm sm:text-base font-bold text-text-primary dark:text-white truncate">
-                      {currentPhoto.title}
-                    </h4>
-                    {currentPhoto.caption && (
-                      <p className="text-xs text-text-secondary dark:text-white/70 line-clamp-1 font-normal mt-0.5">
-                        {currentPhoto.caption}
-                      </p>
+                {(currentPhoto.title || currentPhoto.caption || currentPhoto.date) && (
+                  <div className="flex items-center justify-between gap-3 mb-2 px-1">
+                    <div className="min-w-0">
+                      {currentPhoto.title && (
+                        <h4 className="text-xs sm:text-sm font-semibold text-white truncate">
+                          {currentPhoto.title}
+                        </h4>
+                      )}
+                      {currentPhoto.caption && (
+                        <p className="text-[11px] text-white/70 line-clamp-1">{currentPhoto.caption}</p>
+                      )}
+                    </div>
+                    {currentPhoto.date && (
+                      <span className="text-[11px] text-white/60 shrink-0">{currentPhoto.date}</span>
                     )}
                   </div>
-                  {currentPhoto.date && (
-                    <span className="text-[11px] font-mono text-text-secondary dark:text-white/50 shrink-0">
-                      {currentPhoto.date}
-                    </span>
-                  )}
-                </div>
+                )}
 
-                {/* Thumbnail Strip */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 hide-modal-scrollbar">
-                  {filteredPhotos.map((thumb, tIdx) => {
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 hide-modal-scrollbar">
+                  {photos.map((thumb, tIdx) => {
                     const isActive = tIdx === selectedPhotoIndex
                     return (
                       <button
                         key={thumb.id || tIdx}
                         type="button"
                         onClick={() => setSelectedPhotoIndex(tIdx)}
-                        className={`relative shrink-0 w-12 h-10 sm:w-14 sm:h-11 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-                          isActive
-                            ? 'scale-105 shadow-md'
-                            : 'opacity-50 hover:opacity-100 border-transparent'
+                        className={`relative shrink-0 w-11 h-11 sm:w-13 sm:h-11 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                          isActive ? 'border-[#00A6FF] scale-105' : 'border-transparent opacity-50 hover:opacity-100'
                         }`}
-                        style={{
-                          borderColor: isActive ? (album.color || '#00A6FF') : 'transparent'
-                        }}
                       >
                         <img
                           src={thumb.src || getSafeFallbackPhoto(tIdx)}

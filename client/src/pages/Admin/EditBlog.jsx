@@ -62,6 +62,7 @@ const EditBlog = () => {
   const basePath = location.pathname.startsWith('/user') || user?.role === 'user' ? '/user' : '/admin'
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [mediaUploading, setMediaUploading] = useState(false)
   const [showTableModal, setShowTableModal] = useState(false)
   const [tagsInput, setTagsInput] = useState('')
   const [error, setError] = useState('')
@@ -356,6 +357,10 @@ const EditBlog = () => {
 
   const handleUpdateBlog = async (e, overrideStatus = null) => {
     e.preventDefault()
+    if (mediaUploading) {
+      setError('Please wait for the featured media upload to finish before saving.')
+      return
+    }
       setError('')
       const newErrors = {}
       
@@ -960,6 +965,7 @@ const EditBlog = () => {
                 <FeaturedMedia 
                   value={editForm.featured_image || editForm.image} 
                   onChange={(url) => setEditForm(prev => ({...prev, featured_image: url, image: url}))} 
+                  onUploadingChange={setMediaUploading}
                 />
               </div>
 

@@ -23,6 +23,21 @@ export const migrateCareerGallery = async () => {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `)
 
+    // 1b. Ensure parent_id and cover_image columns exist on career_events for nested folders & folder covers
+    const ensureEventColumn = async (column, definition) => {
+      const [cols] = await db.execute(
+        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'career_events' AND COLUMN_NAME = ?`,
+        [column]
+      )
+      if (cols.length === 0) {
+        await db.execute(`ALTER TABLE career_events ADD COLUMN \`${column}\` ${definition}`)
+        console.log(`  ➕ Added column ${column} to career_events`)
+      }
+    }
+    await ensureEventColumn('parent_id', 'VARCHAR(50) NULL DEFAULT NULL')
+    await ensureEventColumn('cover_image', 'VARCHAR(500) NULL DEFAULT NULL')
+
     // 2. Ensure career_event_photos table exists
     await db.query(`
       CREATE TABLE IF NOT EXISTS career_event_photos (
@@ -70,15 +85,22 @@ export const migrateCareerGallery = async () => {
       WHERE id NOT IN (SELECT id COLLATE utf8mb4_general_ci FROM career_events);
     `)
 
-    // 5. Inspect and synchronize career_gallery rows from career_events and photos
+    // 5. Inspect and synchronize career_gallery rows from root career_events and photos
     const [events] = await db.query('SELECT * FROM career_events ORDER BY num ASC, created_at ASC')
     const [photos] = await db.query('SELECT * FROM career_event_photos ORDER BY created_at ASC')
 
-    if (events.length > 0) {
-      for (const event of events) {
-        const eventPhotos = photos.filter(p => p.event_id === event.id)
-        const coverImage = eventPhotos.length > 0 ? eventPhotos[0].src : '/pk2.jpeg'
-        const countStr = `${eventPhotos.length} Captured Moments`
+    const collectPhotosForTree = (rootId) => {
+      const direct = photos.filter(p => p.event_id === rootId)
+      const children = events.filter(e => e.parent_id === rootId)
+      return children.reduce((acc, child) => acc.concat(collectPhotosForTree(child.id)), direct)
+    }
+
+    const rootEvents = events.filter(e => !e.parent_id)
+    if (rootEvents.length > 0) {
+      for (const event of rootEvents) {
+        const treePhotos = collectPhotosForTree(event.id)
+        const coverImage = event.cover_image || (treePhotos.length > 0 ? treePhotos[0].src : '/pk2.jpeg')
+        const countStr = `${treePhotos.length} Captured Moments`
 
         await db.execute(`
           INSERT INTO career_gallery (id, num, title, tag, image, count, description)
@@ -100,7 +122,7 @@ export const migrateCareerGallery = async () => {
           event.description || ''
         ])
       }
-      console.log(`  ✅ career_gallery verified (${events.length} active albums ready).`)
+      console.log(`  ✅ career_gallery verified (${rootEvents.length} active root albums ready).`)
     } else {
       console.log('  ℹ️ career_gallery: No active events found in career_events.')
     }

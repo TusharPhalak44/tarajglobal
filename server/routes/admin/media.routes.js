@@ -3,45 +3,64 @@ import { checkPermission } from '../../middleware/permission.middleware.js'
 import multer from 'multer'
 import path from 'path'
 import fs from 'fs'
+import { fileURLToPath } from 'url'
 import db from '../../config/db.js'
 import crypto from 'crypto'
 
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const MEDIA_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/media')
+
 const router = express.Router()
+
+const ALLOWED_EXTENSIONS = new Set(['jpeg', 'jpg', 'png', 'webp', 'svg', 'gif', 'mp4', 'webm', 'mov', 'pdf'])
+const MIME_MAP = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/pjpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/x-gif': 'gif',
+  'image/svg+xml': 'svg',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'application/pdf': 'pdf'
+}
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = 'uploads/media'
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
+    if (!fs.existsSync(MEDIA_UPLOAD_DIR)) {
+      fs.mkdirSync(MEDIA_UPLOAD_DIR, { recursive: true })
     }
-    cb(null, uploadDir)
+    cb(null, MEDIA_UPLOAD_DIR)
   },
   filename: (req, file, cb) => {
-    // Use crypto + MIME type — never trust user-supplied originalname
-    // Use crypto + MIME type — never trust user-supplied originalname
-    const MIME_MAP = {
-      'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
-      'image/gif': 'gif', 'image/svg+xml': 'svg',
-      'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
-      'application/pdf': 'pdf'
-    }
-    const ext = MIME_MAP[file.mimetype] || 'bin'
+    // Use crypto + validated MIME/extension — never trust raw user-supplied filename
+    const mime = (file.mimetype || '').toLowerCase()
+    const origExt = path.extname(file.originalname || '').toLowerCase().replace('.', '')
+    const normalizedOrigExt = origExt === 'jpeg' ? 'jpg' : origExt
+    const ext = MIME_MAP[mime] || (ALLOWED_EXTENSIONS.has(normalizedOrigExt) ? normalizedOrigExt : 'bin')
     cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext}`)
   }
 })
 
 const upload = multer({
   storage,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB for videos
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB for GIFs/videos
   fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp|svg|gif|mp4|webm|mov|pdf/
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase())
-    const mimetype = file.mimetype.startsWith('image/') || 
-                     file.mimetype.startsWith('video/') || 
-                     file.mimetype === 'application/pdf'
-    
-    if (extname && mimetype) {
+    const ext = path.extname(file.originalname || '').toLowerCase().replace('.', '')
+    const mime = (file.mimetype || '').toLowerCase()
+    const hasValidExt = ALLOWED_EXTENSIONS.has(ext)
+    const hasValidMime =
+      mime.startsWith('image/') ||
+      mime.startsWith('video/') ||
+      mime === 'application/pdf' ||
+      (mime === 'application/octet-stream' && hasValidExt)
+
+    if ((hasValidExt && hasValidMime) || Boolean(MIME_MAP[mime])) {
       return cb(null, true)
     }
     cb(new Error('Invalid file type. Allowed: JPG, PNG, WEBP, GIF, SVG, MP4, WEBM, MOV, PDF'))
@@ -103,7 +122,17 @@ router.get('/', checkPermission('media.view'), async (req, res) => {
 // @route   POST /api/admin/media/upload
 // @desc    Upload media
 // @access  Private
-router.post('/upload', checkPermission('media.upload'), upload.single('file'), async (req, res) => {
+router.post('/upload', checkPermission('media.upload'), (req, res, next) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      const msg = err.code === 'LIMIT_FILE_SIZE'
+        ? 'File size exceeds 50MB limit'
+        : (err.message || 'File upload failed')
+      return res.status(400).json({ success: false, message: msg })
+    }
+    next()
+  })
+}, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No file uploaded' })

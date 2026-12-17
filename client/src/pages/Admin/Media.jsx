@@ -238,7 +238,9 @@ const Media = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {media.map((item) => {
             const fullUrl = item.file_url?.startsWith('http') ? item.file_url : mediaUrl(item.file_url)
-            const isVideo = item.file_type?.includes('video') || item.file_url?.endsWith('.mp4')
+            const mime = item.mime_type || item.file_type || ''
+            const isVideo = mime.includes('video') || /\.(mp4|webm|mov)(\?.*)?$/i.test(item.file_url || '')
+            const isGif = mime === 'image/gif' || /\.gif(\?.*)?$/i.test(item.file_url || '')
 
             return (
               <div
@@ -253,15 +255,22 @@ const Media = () => {
                       <span className="text-[12px] font-bold">Video</span>
                     </div>
                   ) : item.file_url ? (
-                    <img
-                      src={fullUrl}
-                      alt={item.original_name || 'Media'}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e) => {
-                        e.target.style.display = 'none'
-                        e.target.parentElement.innerHTML = '<div class="p-3 text-center text-sm text-[var(--admin-text-muted)]">Preview</div>'
-                      }}
-                    />
+                    <>
+                      <img
+                        src={fullUrl}
+                        alt={item.original_name || 'Media'}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        onError={(e) => {
+                          e.target.style.display = 'none'
+                          e.target.parentElement.innerHTML = '<div class="p-3 text-center text-sm text-[var(--admin-text-muted)]">Preview</div>'
+                        }}
+                      />
+                      {isGif && (
+                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-black/75 text-white border border-white/20 pointer-events-none">
+                          GIF
+                        </span>
+                      )}
+                    </>
                   ) : (
                     <ImageIcon className="w-8 h-8 text-[var(--admin-text-muted)]" />
                   )}
@@ -326,7 +335,7 @@ const Media = () => {
                       {item.original_name || `Asset #${item.id}`}
                     </p>
                     <p className="text-[13px] text-[var(--admin-text-muted)] truncate">
-                      {item.file_type || 'image'} • {item.file_size ? `${Math.round(item.file_size / 1024)} KB` : '-'}
+                      {item.mime_type || item.file_type || 'image'} • {item.file_size ? `${Math.round(item.file_size / 1024)} KB` : '-'}
                     </p>
                   </div>
                 </div>
