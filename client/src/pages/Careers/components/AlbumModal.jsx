@@ -303,12 +303,19 @@ export const AlbumModal = ({ album, initialPhotoIndex = null, onClose }) => {
                         onClick={() => openSubfolder(sub)}
                         className="group text-left cursor-pointer focus:outline-none"
                       >
-                        <div className="relative aspect-square sm:aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 shadow-sm group-hover:shadow-lg transition-all duration-300">
+                        <div className="relative aspect-square sm:aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/80 dark:border-white/10 shadow-sm group-hover:shadow-lg transition-all duration-300">
+                          <img
+                            src={subCover}
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-55 pointer-events-none"
+                            onError={(e) => { e.currentTarget.style.display = 'none' }}
+                          />
                           <img
                             src={subCover}
                             alt={sub.title}
                             loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="relative z-0 w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                             onError={(e) => handleImageError(e, sIdx)}
                           />
                           {sub.subfolderCount > 0 && (
@@ -347,25 +354,25 @@ export const AlbumModal = ({ album, initialPhotoIndex = null, onClose }) => {
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-1 sm:gap-2">
+                <div className="columns-2 sm:columns-3 lg:columns-4 gap-2 sm:gap-3 space-y-2 sm:space-y-3">
                   {photos.map((photo, idx) => (
                     <motion.div
                       key={photo.id || idx}
-                      initial={{ opacity: 0, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, delay: Math.min(idx * 0.015, 0.2) }}
                       onClick={() => setSelectedPhotoIndex(idx)}
-                      className="group relative aspect-square rounded-md sm:rounded-xl overflow-hidden cursor-pointer bg-slate-100 dark:bg-slate-900"
+                      className="break-inside-avoid group relative rounded-lg sm:rounded-xl overflow-hidden cursor-pointer bg-slate-900"
                     >
                       <img
                         src={photo.src || getSafeFallbackPhoto(idx)}
                         alt={photo.title || `Photo ${idx + 1}`}
                         loading="lazy"
                         draggable={false}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 select-none"
+                        className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.03] select-none"
                         onError={(e) => handleImageError(e, idx)}
                       />
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors pointer-events-none" />
                     </motion.div>
                   ))}
                 </div>

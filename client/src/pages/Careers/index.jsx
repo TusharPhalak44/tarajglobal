@@ -1959,11 +1959,19 @@ function Careers() {
 
                         {/* Main Frosted Glass Album Card */}
                         <div className="relative aspect-[4/4.3] w-full rounded-3xl overflow-hidden bg-slate-900 border border-slate-200/80 dark:border-white/15 shadow-[0_14px_35px_rgba(15,23,42,0.12)] dark:shadow-[0_18px_45px_rgba(0,0,0,0.65)] group-hover:shadow-[0_24px_55px_rgba(0,166,255,0.22)] transition-all duration-500">
+                          {/* Blurred ambient backdrop so full uncropped cover fits cleanly */}
+                          <img
+                            src={coverSrc}
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-55 pointer-events-none"
+                            onError={(e) => { e.currentTarget.style.display = 'none' }}
+                          />
                           <img
                             src={coverSrc}
                             alt={albumItem.title || 'Album cover'}
                             loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                            className="relative z-0 w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-105"
                             onError={(e) => {
                               e.currentTarget.onerror = null
                               const fallback = getSafeFallbackPhoto(idx)
@@ -2056,11 +2064,18 @@ function Careers() {
 
                     <div className="relative z-10 p-5 sm:p-7 lg:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
                       <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shrink-0 border-2 border-white/20 shadow-2xl">
+                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shrink-0 border-2 border-white/20 shadow-2xl bg-slate-900">
+                          <img
+                            src={activeTabFolder.cover_image || activeTabFolder.cover || activeTabFolder.src || '/pk2.jpeg'}
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-50 pointer-events-none"
+                            onError={(e) => { e.currentTarget.style.display = 'none' }}
+                          />
                           <img
                             src={activeTabFolder.cover_image || activeTabFolder.cover || activeTabFolder.src || '/pk2.jpeg'}
                             alt={activeTabFolder.title}
-                            className="w-full h-full object-cover"
+                            className="relative z-10 w-full h-full object-contain"
                             onError={(e) => {
                               e.currentTarget.onerror = null
                               e.currentTarget.src = '/pk2.jpeg'
@@ -2178,9 +2193,16 @@ function Careers() {
                               <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/80 dark:border-white/15 shadow-md group-hover:shadow-xl transition-all duration-300">
                                 <img
                                   src={subCover}
+                                  alt=""
+                                  aria-hidden="true"
+                                  className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-55 pointer-events-none"
+                                  onError={(e) => { e.currentTarget.style.display = 'none' }}
+                                />
+                                <img
+                                  src={subCover}
                                   alt={sub.title}
                                   loading="lazy"
-                                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                                  className="relative z-0 w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                                   onError={(e) => {
                                     e.currentTarget.onerror = null
                                     e.currentTarget.src = getSafeFallbackPhoto(sIdx)
@@ -2223,83 +2245,62 @@ function Careers() {
                         </div>
                       )}
 
-                      <div className="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 auto-rows-[135px] sm:auto-rows-[155px] lg:auto-rows-[170px] grid-flow-dense gap-2.5 sm:gap-3.5">
-                        {activeTabPhotos.map((photo, pIdx) => {
-                          const total = activeTabPhotos.length
-                          let spanClass = 'col-span-1 sm:col-span-2 lg:col-span-4 row-span-1'
-                          if (total === 1) {
-                            spanClass = 'col-span-2 sm:col-span-6 lg:col-span-8 lg:col-start-3 row-span-2'
-                          } else if (total === 2) {
-                            spanClass = 'col-span-1 sm:col-span-3 lg:col-span-6 row-span-2'
-                          } else if (total === 3) {
-                            spanClass = pIdx === 0
-                              ? 'col-span-2 sm:col-span-6 lg:col-span-6 row-span-2'
-                              : 'col-span-1 sm:col-span-3 lg:col-span-6 row-span-1'
-                          } else {
-                            const mod = pIdx % 7
-                            if (mod === 0) spanClass = 'col-span-2 sm:col-span-4 lg:col-span-6 row-span-2'
-                            else if (mod === 1) spanClass = 'col-span-1 sm:col-span-2 lg:col-span-3 row-span-2'
-                            else if (mod === 2 || mod === 3) spanClass = 'col-span-1 sm:col-span-3 lg:col-span-3 row-span-1'
-                            else if (mod === 4) spanClass = 'col-span-2 sm:col-span-3 lg:col-span-5 row-span-1'
-                            else if (mod === 5) spanClass = 'col-span-1 sm:col-span-3 lg:col-span-4 row-span-1'
-                            else spanClass = 'col-span-1 sm:col-span-3 lg:col-span-3 row-span-1'
-                          }
-
-                          return (
-                            <motion.div
-                              key={photo.id || pIdx}
-                              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
-                              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-                              transition={{ duration: 0.25, delay: Math.min(pIdx * 0.02, 0.25) }}
-                              onClick={() => {
-                                setSelectedAlbum({
-                                  ...activeTabFolder,
-                                  photos: activeTabPhotos,
-                                  subfolders: []
-                                })
-                                setSelectedAlbumPhotoIndex(pIdx)
+                      {/* True Natural-Aspect Masonry Grid — 0% Cropping, Every Full Photo Preserved */}
+                      <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 sm:gap-4 space-y-3 sm:space-y-4">
+                        {activeTabPhotos.map((photo, pIdx) => (
+                          <motion.div
+                            key={photo.id || pIdx}
+                            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                            transition={{ duration: 0.25, delay: Math.min(pIdx * 0.025, 0.25) }}
+                            onClick={() => {
+                              setSelectedAlbum({
+                                ...activeTabFolder,
+                                photos: activeTabPhotos,
+                                subfolders: []
+                              })
+                              setSelectedAlbumPhotoIndex(pIdx)
+                            }}
+                            className="break-inside-avoid group relative rounded-2xl overflow-hidden cursor-pointer bg-slate-900 border border-slate-200/70 dark:border-white/10 shadow-sm hover:shadow-2xl transition-all duration-300"
+                          >
+                            <img
+                              src={photo.src || getSafeFallbackPhoto(pIdx)}
+                              alt={photo.title || `Photo ${pIdx + 1}`}
+                              loading="lazy"
+                              className="w-full h-auto block transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null
+                                e.currentTarget.src = getSafeFallbackPhoto(pIdx)
                               }}
-                              className={`group relative rounded-2xl overflow-hidden cursor-pointer bg-slate-200 dark:bg-slate-900 border border-slate-200/70 dark:border-white/10 shadow-sm hover:shadow-2xl transition-all duration-300 ${spanClass}`}
-                            >
-                              <img
-                                src={photo.src || getSafeFallbackPhoto(pIdx)}
-                                alt={photo.title || `Photo ${pIdx + 1}`}
-                                loading="lazy"
-                                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
-                                onError={(e) => {
-                                  e.currentTarget.onerror = null
-                                  e.currentTarget.src = getSafeFallbackPhoto(pIdx)
-                                }}
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
-                              <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                <span className="px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-md text-white/90 text-[10px] font-mono font-bold border border-white/15">
-                                  #{String(pIdx + 1).padStart(2, '0')}
-                                </span>
-                                <span className="w-7 h-7 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center">
-                                  <Maximize2 size={12} />
-                                </span>
+                            <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                              <span className="px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-md text-white/90 text-[10px] font-mono font-bold border border-white/15">
+                                #{String(pIdx + 1).padStart(2, '0')}
+                              </span>
+                              <span className="w-7 h-7 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center">
+                                <Maximize2 size={12} />
+                              </span>
+                            </div>
+
+                            {(photo.title || photo.caption) && (
+                              <div className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200 pointer-events-none">
+                                {photo.title && (
+                                  <p className="text-white text-xs sm:text-sm font-bold truncate drop-shadow">
+                                    {photo.title}
+                                  </p>
+                                )}
+                                {photo.caption && (
+                                  <p className="text-white/75 text-[11px] line-clamp-1 mt-0.5">
+                                    {photo.caption}
+                                  </p>
+                                )}
                               </div>
-
-                              {(photo.title || photo.caption) && (
-                                <div className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200">
-                                  {photo.title && (
-                                    <p className="text-white text-xs sm:text-sm font-bold truncate drop-shadow">
-                                      {photo.title}
-                                    </p>
-                                  )}
-                                  {photo.caption && (
-                                    <p className="text-white/75 text-[11px] line-clamp-1 mt-0.5">
-                                      {photo.caption}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                            </motion.div>
-                          )
-                        })}
+                            )}
+                          </motion.div>
+                        ))}
                       </div>
                     </div>
                   )}
